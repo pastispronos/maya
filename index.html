@@ -19,60 +19,73 @@
     --bg:#fff5f8; --card:#ffffff; --rose:#f6a6c1; --rose-d:#df6f99; --rose-l:#ffe3ec;
     --peche:#ffdccb; --lavande:#ebe2ff; --menthe:#d9f4ea; --jaune:#fff1c9; --ciel:#dff0ff;
     --texte:#4b3843; --doux:#9b8691; --ligne:#f3dbe4; --ombre:0 6px 18px rgba(223,111,153,.12);
-    --ok:#4fb38a; --alerte:#e8884f;
+    --ok:#4fb38a; --alerte:#ffe0d1;
   }
   body.nuit{
     --bg:#251c2b; --card:#33283b; --rose:#d98bab; --rose-d:#f0a3c2; --rose-l:#45334f;
     --peche:#4a3640; --lavande:#3d3452; --menthe:#2f4540; --jaune:#4a4230; --ciel:#2e3a4a;
-    --texte:#f5e8ef; --doux:#b9a5b4; --ligne:#45384d; --ombre:0 6px 18px rgba(0,0,0,.3);
+    --texte:#f5e8ef; --doux:#b9a5b4; --ligne:#45384d; --ombre:0 6px 18px rgba(0,0,0,.3); --alerte:#5a3a32;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;background:var(--bg);color:var(--texte);font-family:'Quicksand',system-ui,sans-serif;font-weight:600}
-  body{padding:env(safe-area-inset-top) 0 calc(80px + env(safe-area-inset-bottom))}
+  body{height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
   button{font-family:inherit;cursor:pointer}
-  .wrap{max-width:520px;margin:0 auto;padding:12px 14px 0}
-  header{display:flex;justify-content:space-between;align-items:center;margin:4px 2px 12px}
-  header h1{margin:0;font-size:30px;font-weight:700;color:var(--rose-d)}
-  header .age{text-align:right;font-size:13px;color:var(--doux);line-height:1.4}
-  header .age b{color:var(--texte);font-size:15px}
-  .carte{background:var(--card);border-radius:22px;box-shadow:var(--ombre);padding:16px;margin-bottom:12px}
-  .prochain{background:linear-gradient(135deg,var(--rose-l),var(--lavande))}
-  .prochain .petit{font-size:13px;color:var(--doux)}
-  .prochain .grand{font-size:23px;font-weight:700;margin:4px 0 2px}
+  main{flex:1;min-height:0;position:relative}
+  .vue{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 8px) 14px 10px;display:flex;flex-direction:column;gap:10px;max-width:520px;margin:0 auto}
+  .cache{display:none !important}
+  header{display:flex;justify-content:space-between;align-items:center;flex:none}
+  header h1{margin:0;font-size:27px;font-weight:700;color:var(--rose-d)}
+  header .age{text-align:right;font-size:12.5px;color:var(--doux);line-height:1.35}
+  header .age b{color:var(--texte);font-size:14px}
+  .carte{background:var(--card);border-radius:20px;box-shadow:var(--ombre);padding:12px 14px;flex:none}
+
+  /* prochain biberon */
+  .prochain{background:linear-gradient(135deg,var(--rose-l),var(--lavande));padding:11px 14px}
+  .prochain .petit{font-size:12.5px;color:var(--doux)}
+  .prochain .grand{font-size:20px;font-weight:700;margin:2px 0 1px}
   .prochain .ligne{display:flex;justify-content:space-between;align-items:center;gap:8px}
-  .prochain .modif{border:0;background:rgba(255,255,255,.75);color:var(--rose-d);border-radius:14px;padding:8px 12px;font-size:14px;font-weight:700;white-space:nowrap}
+  .prochain .modif{border:0;background:rgba(255,255,255,.75);color:var(--rose-d);border-radius:13px;padding:7px 11px;font-size:13.5px;font-weight:700;white-space:nowrap}
   body.nuit .prochain .modif{background:rgba(0,0,0,.25)}
-  .barre{height:10px;border-radius:10px;background:rgba(255,255,255,.6);margin:12px 0 6px;position:relative;overflow:hidden}
+  .barre{height:9px;border-radius:9px;background:rgba(255,255,255,.6);margin:9px 0 4px;position:relative;overflow:hidden}
   body.nuit .barre{background:rgba(0,0,0,.25)}
   .barre .zone{position:absolute;top:0;bottom:0;background:rgba(79,179,138,.35)}
-  .barre .curseur{position:absolute;top:0;bottom:0;left:0;background:var(--rose-d);border-radius:10px}
+  .barre .curseur{position:absolute;top:0;bottom:0;left:0;background:var(--rose-d);border-radius:9px}
   .barre .plan{position:absolute;top:-2px;bottom:-2px;width:3px;background:var(--texte);border-radius:2px}
-  .reperes{display:flex;justify-content:space-between;font-size:11px;color:var(--doux)}
-  .etats{display:flex;gap:8px;overflow-x:auto;margin:0 -2px 12px;padding:2px}
-  .etat{flex:0 0 auto;background:var(--card);box-shadow:var(--ombre);border-radius:999px;padding:8px 12px;font-size:13px;white-space:nowrap}
-  .etat.ok{background:var(--menthe)} .etat.att{background:#ffe0d1} body.nuit .etat.att{background:#5a3a32}
-  .actions{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:12px}
-  .actions button{border:0;border-radius:20px;padding:12px 4px;font-size:13.5px;color:var(--texte);box-shadow:var(--ombre);display:flex;flex-direction:column;align-items:center;gap:3px}
-  .actions button span{font-size:27px}
+  .reperes{display:flex;justify-content:space-between;font-size:10.5px;color:var(--doux)}
+
+  .etats{display:flex;gap:7px;flex:none}
+  .etat{flex:1;text-align:center;background:var(--card);box-shadow:var(--ombre);border-radius:999px;padding:7px 6px;font-size:12.5px;white-space:nowrap;border:0;color:var(--texte)}
+  .etat.ok{background:var(--menthe)} .etat.att{background:var(--alerte)}
+
+  /* récap */
+  .tuiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .tuile{background:var(--bg);border-radius:13px;padding:7px 2px;text-align:center}
+  .tuile .v{font-size:16px;font-weight:700;white-space:nowrap}
+  .tuile .l{font-size:10.5px;color:var(--doux);white-space:nowrap;letter-spacing:-.2px}
+  .objectif{margin-top:9px}
+  .objectif .l1{display:flex;justify-content:space-between;font-size:12.5px;color:var(--doux)}
+  .jauge{height:10px;border-radius:10px;background:var(--bg);margin-top:5px;position:relative;overflow:hidden}
+  .jauge .rempli{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,var(--rose),var(--rose-d));border-radius:10px}
+  .jauge .cible{position:absolute;top:0;bottom:0;border-left:2px dashed var(--ok);border-right:2px dashed var(--ok)}
+  .titre-recap{display:flex;justify-content:space-between;font-size:13px;color:var(--doux);margin-bottom:7px}
+  .titre-recap b{color:var(--texte)}
+
+  /* actions */
+  .actions{flex:1;min-height:210px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:8px}
+  .actions button{border:0;border-radius:18px;padding:4px 2px;font-size:13px;color:var(--texte);box-shadow:var(--ombre);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+  .actions button span{font-size:26px;line-height:1.1}
   .c-Biberon{background:var(--rose-l)} .c-Couche{background:var(--peche)} .c-Dodo{background:var(--lavande)}
   .c-Régurg{background:var(--jaune)} .c-Pleurs{background:var(--ciel)} .c-Soins{background:var(--menthe)}
   .c-Santé{background:#ffe6e0} body.nuit .c-Santé{background:#4a3236} .c-Pesée{background:var(--card)} .c-Note{background:var(--card)}
-  .tuiles{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
-  .tuile{background:var(--bg);border-radius:14px;padding:9px 4px;text-align:center}
-  .tuile .v{font-size:17px;font-weight:700;white-space:nowrap}
-  .tuile .l{font-size:11px;color:var(--doux)}
-  .objectif{margin-top:12px}
-  .objectif .l1{display:flex;justify-content:space-between;font-size:13px;color:var(--doux)}
-  .jauge{height:12px;border-radius:12px;background:var(--bg);margin-top:6px;position:relative;overflow:hidden}
-  .jauge .rempli{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,var(--rose),var(--rose-d));border-radius:12px}
-  .jauge .cible{position:absolute;top:0;bottom:0;border-left:2px dashed var(--ok);border-right:2px dashed var(--ok)}
-  .conseil{display:flex;gap:10px;align-items:flex-start;background:var(--jaune);border-radius:16px;padding:10px 12px;margin-bottom:8px;font-size:14px;line-height:1.4}
-  .conseil.alerte{background:#ffe0d1} body.nuit .conseil.alerte{background:#5a3a32}
-  .nav-jour{display:flex;align-items:center;justify-content:space-between;margin:6px 2px 10px}
+
+  /* journée */
+  .nav-jour{display:flex;align-items:center;justify-content:space-between;flex:none}
   .nav-jour button{border:0;background:var(--card);box-shadow:var(--ombre);width:40px;height:40px;border-radius:50%;font-size:20px;color:var(--rose-d)}
   .nav-jour .t{text-align:center}
   .nav-jour .t b{display:block;font-size:17px}
   .nav-jour .t small{color:var(--doux)}
+  .conseil{display:flex;gap:10px;align-items:flex-start;background:var(--jaune);border-radius:16px;padding:9px 12px;font-size:13.5px;line-height:1.4;flex:none}
+  .conseil.alerte{background:var(--alerte)}
   .fil{list-style:none;margin:0;padding:0}
   .fil li{display:flex;gap:10px;padding:10px 2px;border-bottom:1px solid var(--ligne);align-items:flex-start}
   .fil li:last-child{border-bottom:0}
@@ -84,63 +97,84 @@
   .fil .par{font-size:11px;color:var(--doux);background:var(--bg);border-radius:8px;padding:2px 6px;align-self:center}
   .fil li.tmp{opacity:.55}
   .vide{color:var(--doux);text-align:center;padding:16px}
-  .metriques{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px}
-  .graph{display:flex;align-items:flex-end;gap:4px;height:150px;position:relative;margin:18px 0 4px}
+
+  /* évolution */
+  .metriques{display:flex;flex-wrap:wrap;gap:6px;flex:none}
+  .metriques .puce{padding:7px 10px;font-size:13px;background:var(--card);box-shadow:var(--ombre)}
+  .graph{display:flex;align-items:flex-end;gap:4px;height:120px;position:relative;margin:16px 0 4px}
   .graph .b{flex:1;background:linear-gradient(180deg,var(--rose),var(--rose-l));border-radius:6px 6px 2px 2px;position:relative;min-height:2px}
   .graph .b.auj{background:linear-gradient(180deg,var(--rose-d),var(--rose))}
-  .graph .b i{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-style:normal;font-size:9.5px;color:var(--doux);white-space:nowrap}
+  .graph .b i{position:absolute;top:-15px;left:50%;transform:translateX(-50%);font-style:normal;font-size:9.5px;color:var(--doux);white-space:nowrap}
   .graph .bande{position:absolute;left:0;right:0;background:rgba(79,179,138,.15);border-top:1px dashed var(--ok);border-bottom:1px dashed var(--ok)}
   .graph-x{display:flex;gap:4px;font-size:9.5px;color:var(--doux)}
   .graph-x span{flex:1;text-align:center}
-  .tableau{overflow-x:auto}
+  .tableau{flex:1;min-height:120px;overflow:auto;padding:0 6px}
   table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}
   th,td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--ligne)}
-  th{color:var(--doux);font-weight:600;font-size:12px}
+  th{color:var(--doux);font-weight:600;font-size:12px;position:sticky;top:0;background:var(--card);z-index:1;padding-top:12px}
   td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:var(--card)}
+  th:first-child{z-index:2}
   tr.clic{cursor:pointer}
-  .onglets{position:fixed;left:0;right:0;bottom:0;background:var(--card);box-shadow:0 -4px 16px rgba(0,0,0,.06);display:flex;padding:8px 10px calc(8px + env(safe-area-inset-bottom));z-index:5}
-  .onglets button{flex:1;border:0;background:none;color:var(--doux);font-size:13px;padding:6px;border-radius:14px}
-  .onglets button span{display:block;font-size:22px}
+
+  .onglets{flex:none;background:var(--card);box-shadow:0 -4px 16px rgba(0,0,0,.06);display:flex;padding:6px 10px calc(6px + env(safe-area-inset-bottom));z-index:5}
+  .onglets button{flex:1;border:0;background:none;color:var(--doux);font-size:12.5px;padding:5px;border-radius:14px}
+  .onglets button span{display:block;font-size:21px}
   .onglets button.actif{color:var(--rose-d);background:var(--rose-l)}
+
+  /* fenêtres */
   .voile{position:fixed;inset:0;background:rgba(60,30,45,.35);z-index:10;display:none;align-items:flex-end;justify-content:center}
   .voile.ouvert{display:flex}
-  .feuille{background:var(--card);width:100%;max-width:520px;border-radius:26px 26px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;animation:monte .22s ease-out}
+  .feuille{background:var(--card);width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));max-height:calc(100dvh - env(safe-area-inset-top) - 6px);overflow:auto;animation:monte .2s ease-out}
   @keyframes monte{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
-  .feuille h2{margin:0 0 12px;font-size:20px;display:flex;justify-content:space-between;align-items:center}
-  .feuille h2 button{border:0;background:var(--bg);border-radius:50%;width:34px;height:34px;font-size:16px;color:var(--doux)}
-  .champ{margin-bottom:14px}
-  .champ > label,.lab{display:block;font-size:13px;color:var(--doux);margin-bottom:6px}
+  .tete{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .tete b{font-size:18px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tete input{width:auto;min-height:34px;padding:5px 8px;font-size:14px;border-radius:11px}
+  .tete .x{border:0;background:var(--bg);border-radius:50%;width:32px;height:32px;flex:none;font-size:15px;color:var(--doux)}
+  .champ{margin-bottom:8px}
+  .lab{display:block;font-size:12.5px;color:var(--doux);margin-bottom:5px}
+  .ligne-f{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+  .ligne-f > .lab{width:88px;flex:none;margin:0;line-height:1.2}
+  .ligne-f > .segment{flex:1}
   .deux{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  input,textarea{width:100%;font:inherit;font-size:16px;color:var(--texte);background:var(--bg);border:2px solid transparent;border-radius:14px;padding:11px 12px;outline:none;-webkit-appearance:none;min-height:46px}
-  input:focus,textarea:focus{border-color:var(--rose)}
-  textarea{min-height:64px;resize:vertical}
-  .mini{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
-  .mini button{border:0;background:var(--rose-l);color:var(--rose-d);border-radius:10px;padding:6px 9px;font-size:13px;font-weight:700}
-  .puces{display:flex;flex-wrap:wrap;gap:8px}
-  .puce{border:0;background:var(--bg);color:var(--texte);font-size:14px;padding:9px 12px;border-radius:999px}
+  input,textarea{width:100%;font:inherit;font-size:16px;color:var(--texte);background:var(--bg);border:2px solid transparent;border-radius:13px;padding:8px 11px;outline:none;-webkit-appearance:none;min-height:42px}
+  input:focus{border-color:var(--rose)}
+  .mini{display:flex;gap:5px;margin-top:5px;flex-wrap:wrap}
+  .mini button{border:0;background:var(--rose-l);color:var(--rose-d);border-radius:9px;padding:5px 7px;font-size:12.5px;font-weight:700}
+  .puces{display:flex;flex-wrap:wrap;gap:6px}
+  .puce{border:0;background:var(--bg);color:var(--texte);font-size:13.5px;padding:6px 11px;border-radius:999px}
   .puce.on{background:var(--rose);color:#fff}
   body.nuit .puce.on{color:#251c2b}
-  .segment{display:flex;background:var(--bg);border-radius:14px;padding:4px;gap:4px}
-  .segment button{flex:1;border:0;background:none;font-size:14.5px;padding:10px 2px;border-radius:11px;color:var(--texte)}
+  .segment{display:flex;background:var(--bg);border-radius:13px;padding:3px;gap:3px}
+  .segment button{flex:1;border:0;background:none;font-size:14px;padding:7px 2px;border-radius:10px;color:var(--texte)}
   .segment button.on{background:var(--card);box-shadow:var(--ombre);color:var(--rose-d);font-weight:700}
-  .stepper{display:flex;align-items:center;gap:10px}
-  .stepper button{border:0;width:46px;height:46px;flex:0 0 46px;border-radius:50%;background:var(--rose-l);color:var(--rose-d);font-size:24px;font-weight:700}
-  .stepper input{text-align:center;font-size:22px;font-weight:700}
-  .bu{display:flex;align-items:baseline;justify-content:center;gap:6px;background:var(--rose-l);border-radius:18px;padding:8px}
-  .bu input{background:transparent;width:120px;text-align:center;font-size:34px;font-weight:700;color:var(--rose-d);padding:4px}
+  .stepper{display:flex;align-items:center;gap:6px}
+  .stepper button{border:0;width:38px;height:38px;flex:0 0 38px;border-radius:50%;background:var(--rose-l);color:var(--rose-d);font-size:21px;font-weight:700}
+  .stepper input{text-align:center;font-size:18px;font-weight:700;padding:6px 2px;min-width:0}
+  .bu{display:flex;align-items:baseline;justify-content:center;gap:4px;background:var(--rose-l);border-radius:14px;padding:2px 6px;height:42px}
+  .bu input{background:transparent;width:90px;text-align:center;font-size:26px;font-weight:700;color:var(--rose-d);padding:0;min-height:38px}
   .bu span{color:var(--doux)}
-  .aide{font-size:12.5px;color:var(--doux);margin-top:6px}
-  .boutons{display:flex;gap:10px;margin-top:6px}
-  .btn{flex:1;border:0;border-radius:16px;padding:15px;font-size:16px;font-weight:700;background:var(--rose-d);color:#fff}
+  .aide{font-size:12px;color:var(--doux);margin-top:4px}
+  .boutons{display:flex;gap:10px;margin-top:4px}
+  .btn{flex:1;border:0;border-radius:15px;padding:13px;font-size:16px;font-weight:700;background:var(--rose-d);color:#fff}
   .btn.second{background:var(--bg);color:var(--texte);flex:.6}
   .btn.danger{background:#fbe1e1;color:#c0504d;flex:.6}
-  .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--texte);color:var(--bg);padding:12px 16px;border-radius:16px;font-size:14px;width:max-content;max-width:90%;box-shadow:var(--ombre);z-index:30;display:none;text-align:center;line-height:1.45}
-  .synchro{position:fixed;top:calc(8px + env(safe-area-inset-top));right:12px;font-size:12px;color:var(--doux);z-index:30;display:none;background:var(--card);padding:4px 8px;border-radius:10px;box-shadow:var(--ombre)}
+
+  .toast{position:fixed;left:50%;bottom:calc(78px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--texte);color:var(--bg);padding:11px 15px;border-radius:16px;font-size:14px;width:max-content;max-width:90%;box-shadow:var(--ombre);z-index:30;display:none;text-align:center;line-height:1.45}
+  .synchro{position:fixed;top:calc(6px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);font-size:12px;color:var(--doux);z-index:30;display:none;background:var(--card);padding:3px 8px;border-radius:10px;box-shadow:var(--ombre)}
+  @media (max-height:660px){
+    header h1{font-size:22px} header .age{font-size:11.5px}
+    .vue{gap:7px;padding-top:calc(env(safe-area-inset-top) + 5px)}
+    .prochain{padding:8px 12px} .prochain .grand{font-size:17px} .reperes{display:none} .barre{margin:6px 0 0;height:7px}
+    .carte{padding:9px 11px} .tuile{padding:4px 2px} .tuile .v{font-size:14.5px} .tuiles{gap:5px}
+    .objectif{margin-top:6px} .titre-recap{margin-bottom:5px}
+    .etat{padding:5px 4px;font-size:12px}
+    .actions{min-height:150px;gap:6px} .actions button span{font-size:22px} .actions button{font-size:12px;border-radius:15px}
+    .onglets button span{font-size:19px}
+  }
   .ecran-pin{position:fixed;inset:0;background:var(--bg);z-index:40;display:none;flex-direction:column;align-items:center;justify-content:center;padding:30px;text-align:center}
   .ecran-pin h1{color:var(--rose-d);font-size:40px;margin:0 0 8px}
   .ecran-pin input{max-width:220px;text-align:center;font-size:28px;letter-spacing:8px;margin:18px 0}
   .ecran-pin .btn{max-width:220px}
-  .cache{display:none !important}
 </style>
 </head>
 <body>
@@ -152,38 +186,39 @@
   <button class="btn" onclick="validerPin()">Entrer</button>
 </div>
 
-<div class="wrap">
-  <header>
-    <h1>Maya 🎀</h1>
-    <div class="age" id="age"></div>
-  </header>
-
-  <section id="vue-jour">
+<main>
+  <section class="vue" id="vue-accueil">
+    <header><h1>Maya 🎀</h1><div class="age" id="age"></div></header>
     <div class="carte prochain" id="prochain"></div>
     <div class="etats" id="etats"></div>
+    <div class="carte" id="recap-accueil" onclick="allerJour(isoJour(new Date()))"></div>
     <div class="actions" id="actions"></div>
-    <div id="conseils"></div>
+  </section>
+
+  <section class="vue cache" id="vue-jour">
     <div class="nav-jour">
       <button onclick="changerJour(-1)" aria-label="Jour précédent">‹</button>
       <div class="t" id="titre-jour"></div>
       <button onclick="changerJour(1)" id="btn-suivant" aria-label="Jour suivant">›</button>
     </div>
-    <div class="carte" id="resume"></div>
+    <div class="carte" id="recap-jour"></div>
+    <div id="conseils" style="display:flex;flex-direction:column;gap:8px"></div>
     <div class="carte"><ul class="fil" id="fil"></ul></div>
   </section>
 
-  <section id="vue-evol" class="cache">
+  <section class="vue cache" id="vue-evol">
+    <div class="metriques" id="metriques"></div>
     <div class="carte">
-      <div class="metriques puces" id="metriques"></div>
       <div class="graph" id="graph"></div>
       <div class="graph-x" id="graph-x"></div>
     </div>
     <div class="carte tableau" id="tableau"></div>
   </section>
-</div>
+</main>
 
 <nav class="onglets">
-  <button id="o-jour" class="actif" onclick="onglet('jour')"><span>🏡</span>Journée</button>
+  <button id="o-accueil" class="actif" onclick="onglet('accueil')"><span>🏡</span>Accueil</button>
+  <button id="o-jour" onclick="allerJour(isoJour(new Date()))"><span>📅</span>Journée</button>
   <button id="o-evol" onclick="onglet('evol')"><span>📈</span>Évolution</button>
 </nav>
 
@@ -191,7 +226,6 @@
   <div class="feuille" id="feuille"></div>
 </div>
 <div class="toast" id="toast"></div>
-
 <script>
 /* ================= RÉGLAGES ================= */
 const API = 'https://script.google.com/macros/s/AKfycbz9RcKzWevH-_rglYmxQd4vN17Lgamba3GqPVmSS81_5J67TM7QBdFzw7Uen6lfQ7If/exec';
@@ -216,32 +250,34 @@ const TYPES = {
   'Pesée':   {ic: '⚖️', nom: 'Pesée'},
   'Note':    {ic: '📝', nom: 'Note'}
 };
+// t : seg (choix unique en ligne) · chips1 (choix unique en pastilles) · puces (choix multiples) · num
 const CHAMPS = {
   'Biberon': [
     {k: 'brezza', t: 'brezza'},
     {k: 'rots', t: 'seg', l: 'Rots', o: ['0', '1', '2', '3+']},
     {k: 'regurg', t: 'seg', l: 'Régurgitation', o: ['aucune', 'petite', 'moyenne', 'grande'], def: 'aucune'},
-    {k: 'puces', t: 'puces', l: 'Précisions', o: ['hoquet', 'rot au milieu', 'gardée droite', "s'endort au bib", 'stimulée', 'pause body/change', 'bu vite', 'bu lentement', 'Hépar 30 ml', 'tétine débit 1', 'tétine débit 2', 'donné par maman', 'donné par papa']}
+    {k: 'tetine', t: 'seg', l: 'Tétine', o: ['1', '2', '3', '4'], libre: true},
+    {k: 'puces', t: 'puces', l: 'Précisions', o: ['hoquet', 'rot au milieu', 'gardée droite', "s'endort au bib", 'stimulée', 'pause body/change', 'bu vite', 'bu lentement', 'Hépar 30 ml', 'donné par maman', 'donné par papa']}
   ],
   'Couche': [
     {k: 'pipi', t: 'seg', l: 'Pipi', o: ['0', '1', '2', '3+'], def: '1'},
     {k: 'caca', t: 'seg', l: 'Caca', o: ['non', 'traces', 'petit', 'moyen', 'gros'], def: 'non'},
-    {k: 'couleur', t: 'seg1', l: 'Couleur', o: ['jaune', 'vert-jaune', 'vert', 'marron', 'noir'], si: d => d.caca && d.caca !== 'non'},
-    {k: 'texture', t: 'seg1', l: 'Texture', o: ['liquide', 'mou', 'grumeleux', 'moulé', 'dur'], si: d => d.caca && d.caca !== 'non'},
+    {k: 'couleur', t: 'chips1', l: 'Couleur', o: ['jaune', 'vert-jaune', 'vert', 'marron', 'noir'], si: d => d.caca && d.caca !== 'non'},
+    {k: 'texture', t: 'chips1', l: 'Texture', o: ['liquide', 'mou', 'grumeleux', 'moulé', 'dur'], si: d => d.caca && d.caca !== 'non'},
     {k: 'puces', t: 'puces', l: 'Précisions', o: ['débordement', 'change body', 'change grenouillère', 'crème', 'rougeurs', 'pets', 'massage + pédalage', 'tigre sur la branche', 'pleurs au change']}
   ],
   'Dodo': [
-    {k: 'lieu', t: 'seg1', l: 'Où', o: ['cododo', 'bras', 'canapé', 'poussette', 'transat']},
-    {k: 'endort', t: 'seg1', l: 'Endormissement', o: ['facile', 'difficile']},
+    {k: 'lieu', t: 'chips1', l: 'Où', o: ['cododo', 'bras', 'canapé', 'poussette', 'transat']},
+    {k: 'endort', t: 'seg', l: 'Endormissement', o: ['facile', 'difficile'], libre: true},
     {k: 'puces', t: 'puces', l: 'Précisions', o: ['réveil', 'agitée', 'ralouille', 'pleurs', 'micro-réveils', 'sucette', 'bruit blanc', 'veilleuse', 'gigoteuse', 'emmaillotée', 'main sur le torse', 'tête à droite', 'tête à gauche']}
   ],
   'Régurg': [
     {k: 'taille', t: 'seg', l: 'Taille', o: ['petite', 'moyenne', 'grande'], def: 'petite'},
-    {k: 'puces', t: 'puces', l: 'Précisions', o: ['après le bib', 'en l’allongeant', 'pendant le change', 'lait caillé', 'par le nez', 'hoquet', 'change de tenue']}
+    {k: 'puces', t: 'puces', l: 'Précisions', o: ['après le bib', 'en l’allongeant', 'pendant le change', 'dans le cododo', 'lait caillé', 'par le nez', 'hoquet', 'change de tenue', 'change des draps']}
   ],
   'Pleurs': [
     {k: 'intensite', t: 'seg', l: 'Intensité', o: ['petits', 'moyens', 'gros'], def: 'moyens'},
-    {k: 'cause', t: 'seg1', l: 'Cause supposée', o: ['faim', 'gaz', 'fatigue', 'couche', '?']},
+    {k: 'causes', t: 'puces', l: 'Causes supposées', o: ['faim', 'gaz', 'caca', 'fatigue', 'couche', 'chaud / froid', 'besoin de bras', '?']},
     {k: 'puces', t: 'puces', l: 'Calmée par', o: ['bras', 'sucette', 'bercer', 'tigre', 'peau à peau', 'main sur le torse', 'bruit blanc', 'biberon', 'massage', 'rien']}
   ],
   'Soins': [
@@ -254,17 +290,17 @@ const CHAMPS = {
   'Pesée': [
     {k: 'poids', t: 'num', l: 'Poids (g)', step: '1'},
     {k: 'taille', t: 'num', l: 'Taille (cm)', step: '0.5'},
-    {k: 'lieu', t: 'seg1', l: 'Où', o: ['maison', 'sage-femme', 'pédiatre', 'PMI', 'maternité']}
+    {k: 'lieu', t: 'chips1', l: 'Où', o: ['maison', 'sage-femme', 'pédiatre', 'PMI', 'maternité']}
   ],
   'Note': [
     {k: 'puces', t: 'puces', l: 'Thème', o: ['balade', 'visite sage-femme', 'visite pédiatre', 'sourires', 'éveil', 'peau à peau', 'temps sur le ventre', 'famille', 'sortie']}
   ]
 };
-const REG_TXT = {petite: 'petite', moyenne: 'moyenne', grande: 'grande'};
+const CACA_COMPTE = ['petit', 'moyen', 'gros'];
 
 let E = [], PLAN = null;
 let jourVu = isoJour(new Date());
-let ongletActif = 'jour', metrique = 'ml';
+let ongletActif = 'accueil', metrique = 'ml';
 let F = null;   // formulaire ouvert
 
 /* ---------- utilitaires ---------- */
@@ -292,6 +328,7 @@ function lsSet(k, v){ try { localStorage.setItem(k, v); } catch (e) {} }
 
 /* ---------- calculs ---------- */
 function nbRegurg(e){ return (e.type === 'Biberon' || e.type === 'Régurg') && e.regurg ? 1 : 0; }
+function nbCaca(e){ return e.type === 'Couche' && e.data && e.data.caca === 'traces' ? 0 : (e.caca || 0); }
 function stats(){
   const J = {};
   const get = k => J[k] || (J[k] = {iso: k, ml: 0, bibs: 0, pipi: 0, caca: 0, regurg: 0, ecarts: [], poids: null, sommeil: 0, pleurs: 0});
@@ -299,7 +336,7 @@ function stats(){
   bibs.forEach((b, i) => { const j = get(b.date); j.ml += b.ml; j.bibs++; if (i > 0) j.ecarts.push(minutes(dt(bibs[i - 1]), dt(b))); });
   E.forEach(e => {
     const j = get(e.date);
-    if (e.type === 'Couche'){ j.pipi += e.pipi; j.caca += e.caca; }
+    if (e.type === 'Couche'){ j.pipi += e.pipi; j.caca += nbCaca(e); }
     if (e.type === 'Pesée' && e.poids > 0) j.poids = e.poids;
     if (e.type === 'Pleurs') j.pleurs++;
     if (e.type === 'Dodo' && e.fin) j.sommeil += minutes(dt(e), dtFin(e));
@@ -340,20 +377,21 @@ function planValide(){
 function rendre(){
   const now = new Date();
   document.body.classList.toggle('nuit', estNuit(now));
-  const S = stats();
-  rendreAge(now);
+  const S = stats(), auj = isoJour(now);
+  if (jourVu > auj) jourVu = auj;
+  rendreAge(now, S);
   rendreProchain(now);
-  rendreEtats(now, S);
-  rendreConseils(now, S);
-  rendreJour(S);
+  rendreEtats(now);
+  document.getElementById('recap-accueil').innerHTML = '<div class="titre-recap"><b>Aujourd’hui</b><span>tout le détail ›</span></div>' + recapHTML(auj, S);
+  document.getElementById('actions').innerHTML = Object.keys(TYPES).map(t => '<button class="c-' + t + '" onclick="ouvrir(\'' + t + '\')"><span>' + TYPES[t].ic + '</span>' + TYPES[t].nom + '</button>').join('');
+  rendreJour(S, now);
   rendreEvol(S);
 }
 
-function rendreAge(now){
-  const j = numJour(isoJour(now)), sem = Math.floor(j / 7), r = j % 7;
+function rendreAge(now, S){
+  const auj = isoJour(now), j = numJour(auj), sem = Math.floor(j / 7), r = j % 7;
   const age = sem ? sem + ' sem.' + (r ? ' ' + r + ' j' : '') : j + ' j';
-  const p = pesees().pop();
-  const pj = poidsJour(isoJour(now), stats()[isoJour(now)]);
+  const pj = poidsJour(auj, S[auj]);
   const poids = pj ? (pj.est ? '≈ ' : '') + pj.v + ' g' : '';
   document.getElementById('age').innerHTML = '<b>J' + j + '</b> · ' + age + (poids ? '<br>⚖️ ' + poids : '');
 }
@@ -373,7 +411,7 @@ function rendreProchain(now){
   else if (ec < CFG.ecartIdealMin) { grand = 'Possible si elle réclame'; petit = 'Idéal ' + hFr(ajouterMin(t, CFG.ecartIdealMin)) + '-' + hFr(ajouterMin(t, CFG.ecartIdealMax)); }
   else if (ec <= CFG.ecartIdealMax) { grand = "C'est le bon moment 🍼"; petit = 'Au plus tard ' + hFr(ajouterMin(t, CFG.ecartMax)); }
   else if (ec <= CFG.ecartMax) { grand = "Bientôt l'heure max"; petit = 'Au plus tard ' + hFr(ajouterMin(t, CFG.ecartMax)); }
-  else { grand = 'Plus de 4h30 depuis le dernier'; petit = estNuit(now) ? 'La nuit, souple si elle dort bien' : 'Proposez-lui le biberon'; }
+  else { grand = 'Au-delà de 4h30'; petit = estNuit(now) ? 'La nuit, souple si elle dort bien' : 'Proposez-lui le biberon'; }
   el.innerHTML =
     '<div class="petit">Dernier biberon ' + hFr(t) + ' · ' + b.ml + ' ml · il y a ' + duree(ec) + '</div>' +
     '<div class="ligne"><div><div class="grand">' + grand + '</div><div class="petit">' + petit + '</div></div>' +
@@ -383,54 +421,56 @@ function rendreProchain(now){
     '<div class="reperes"><span>' + hFr(t) + '</span><span>' + hFr(ajouterMin(t, CFG.ecartMin)) + '</span><span>' + hFr(ajouterMin(t, CFG.ecartIdealMin)) + '-' + hFr(ajouterMin(t, CFG.ecartIdealMax)) + '</span><span>' + hFr(ajouterMin(t, CFG.ecartMax)) + '</span></div>';
 }
 
-function rendreEtats(now, S){
+function rendreEtats(now){
   const auj = isoJour(now), x = [];
-  const vitD = E.some(e => e.date === auj && e.type === 'Soins' && ((e.data.puces || []).indexOf('Vitamine D') >= 0 || /vitamine d/i.test(e.detail)));
-  x.push(vitD ? ['ok', '💊 Vitamine D ✓'] : ['att', '💊 Vitamine D à faire']);
-  const c = dernier(e => e.type === 'Couche' && e.caca > 0);
-  if (c) { const h = minutes(dt(c), now) / 60; x.push([h >= 24 ? 'att' : '', '💩 il y a ' + duree(h * 60)]); }
+  const s = dernier(e => e.date === auj && e.type === 'Soins');
+  x.push(s ? ['ok', '🩺 Soins ✓ ' + hFr(dt(s)), ''] : ['att', '🩺 Soins à faire', 'ouvrir(\'Soins\')']);
+  const c = dernier(e => e.type === 'Couche' && nbCaca(e) > 0);
+  if (c) { const m = minutes(dt(c), now); x.push([m >= 1440 ? 'att' : '', '💩 il y a ' + duree(m), '']); }
   const pp = dernier(e => e.type === 'Couche' && e.pipi > 0);
-  if (pp) x.push(['', '💧 il y a ' + duree(minutes(dt(pp), now))]);
-  const d = dernier(e => e.type === 'Dodo');
-  if (d) x.push(['', '💤 ' + hFr(dt(d)) + (d.fin ? '-' + d.fin.replace(':', 'h') : '')]);
-  document.getElementById('etats').innerHTML = x.map(v => '<span class="etat ' + v[0] + '">' + v[1] + '</span>').join('');
+  if (pp) x.push(['', '💧 il y a ' + duree(minutes(dt(pp), now)), '']);
+  document.getElementById('etats').innerHTML = x.map(v => '<button class="etat ' + v[0] + '"' + (v[2] ? ' onclick="' + v[2] + '"' : '') + '>' + v[1] + '</button>').join('');
 }
 
-function rendreConseils(now, S){
-  const c = [], auj = isoJour(now), j = S[auj], o = objectif(auj);
-  const cc = dernier(e => e.type === 'Couche' && e.caca > 0);
-  if (cc) {
-    const h = minutes(dt(cc), now) / 60;
-    if (h >= 48) c.push(['alerte', '💩', 'Pas de caca depuis ' + Math.floor(h) + 'h : si toujours rien, ou ventre dur ou gonflé, appeler un médecin.']);
-    else if (h >= 24) c.push(['', '💩', 'Pas de caca depuis ' + Math.floor(h) + 'h : massage du ventre + pédalage, Hépar 30 ml dans un biberon si besoin.']);
-  }
-  if (o && j && j.ml > o.max) c.push(['', '🍼', 'Déjà ' + j.ml + ' ml (objectif ' + o.min + '-' + o.max + ') : pas besoin de finir les biberons.']);
-  if (j && j.regurg >= 3) c.push(['', '🤮', j.regurg + ' régurgitations aujourd’hui : rot au milieu du bib et 20-30 min bien droite après.']);
-  if (j && now.getHours() >= 18 && j.pipi < 5) c.push(['alerte', '💧', 'Seulement ' + j.pipi + ' pipi(s) aujourd’hui : à surveiller.']);
-  document.getElementById('conseils').innerHTML = c.map(x => '<div class="conseil ' + x[0] + '"><span>' + x[1] + '</span><span>' + esc(x[2]) + '</span></div>').join('');
-}
-
-function rendreJour(S){
-  const auj = isoJour(new Date());
-  document.getElementById('actions').innerHTML = Object.keys(TYPES).map(t => '<button class="c-' + t + '" onclick="ouvrir(\'' + t + '\')"><span>' + TYPES[t].ic + '</span>' + (t === 'Régurg' ? 'Régurg' : TYPES[t].nom) + '</button>').join('');
-  document.getElementById('titre-jour').innerHTML = '<b>' + (jourVu === auj ? "Aujourd'hui" : jourLong(jourVu)) + '</b><small>J' + numJour(jourVu) + (jourVu === auj ? ' · ' + jourLong(jourVu) : '') + '</small>';
-  document.getElementById('btn-suivant').style.visibility = jourVu >= auj ? 'hidden' : 'visible';
-  const j = S[jourVu] || {ml: 0, bibs: 0, moy: 0, ecart: null, pipi: 0, caca: 0, regurg: 0, sommeil: 0, pleurs: 0};
-  const pw = poidsJour(jourVu, j), o = objectif(jourVu);
+function recapHTML(iso, S){
+  const j = S[iso] || {ml: 0, bibs: 0, moy: 0, ecart: null, pipi: 0, caca: 0, regurg: 0};
+  const pw = poidsJour(iso, j), o = objectif(iso);
   let h = '<div class="tuiles">' +
-    tuile(j.ml, 'ml') + tuile(j.bibs, 'bibs') + tuile(j.moy || '—', 'ml / bib') + tuile(j.ecart ? duree(j.ecart) : '—', 'écart moy.') +
-    tuile(j.pipi, '💧 pipis') + tuile(j.caca, '💩 cacas') + tuile(j.regurg, '🤮 régurg') +
+    tuile(j.ml, '🍼 ml') + tuile(j.bibs, 'biberons') + tuile(j.moy || '—', 'ml / bib') + tuile(j.ecart ? duree(j.ecart) : '—', 'écart moyen') +
+    tuile(j.pipi, '💧 pipis') + tuile(j.caca, '💩 cacas') + tuile(j.regurg, '🤮 régurgitations') +
     tuile(pw ? (pw.est ? '≈' : '') + pw.v : '—', pw && !pw.est ? '⚖️ pesée' : '⚖️ g estimé') + '</div>';
   if (o) {
     const max = Math.max(o.max * 1.3, j.ml);
     h += '<div class="objectif"><div class="l1"><span>🎯 Objectif ' + o.min + '-' + o.max + ' ml</span><span>' + (j.ml < o.min ? 'encore ' + (o.min - j.ml) + ' ml' : j.ml <= o.max ? 'dans l’objectif ✓' : '+' + (j.ml - o.max) + ' ml') + '</span></div>' +
       '<div class="jauge"><div class="rempli" style="width:' + (j.ml / max * 100) + '%"></div><div class="cible" style="left:' + (o.min / max * 100) + '%;width:' + ((o.max - o.min) / max * 100) + '%"></div></div></div>';
   }
-  document.getElementById('resume').innerHTML = h;
+  return h;
+}
+function tuile(v, l){ return '<div class="tuile"><div class="v">' + v + '</div><div class="l">' + l + '</div></div>'; }
+
+function conseils(now, S){
+  const c = [], auj = isoJour(now), j = S[auj], o = objectif(auj);
+  const cc = dernier(e => e.type === 'Couche' && nbCaca(e) > 0);
+  if (cc) {
+    const h = minutes(dt(cc), now) / 60;
+    if (h >= 48) c.push(['alerte', '💩', 'Pas de caca depuis ' + Math.floor(h) + 'h : si toujours rien, ou ventre dur ou gonflé, appeler un médecin.']);
+    else if (h >= 24) c.push(['', '💩', 'Pas de caca depuis ' + Math.floor(h) + 'h : massage du ventre + pédalage, Hépar 30 ml dans un biberon si besoin.']);
+  }
+  if (o && j && j.ml > o.max) c.push(['', '🍼', 'Déjà ' + j.ml + ' ml (objectif ' + o.min + '-' + o.max + ') : pas besoin de finir les biberons.']);
+  if (j && j.regurg >= 3) c.push(['', '🤮', j.regurg + ' régurgitations aujourd’hui : rot au milieu du biberon et 20-30 min bien droite après.']);
+  if (j && now.getHours() >= 18 && j.pipi < 5) c.push(['alerte', '💧', 'Seulement ' + j.pipi + ' pipi(s) aujourd’hui : à surveiller.']);
+  return c.map(x => '<div class="conseil ' + x[0] + '"><span>' + x[1] + '</span><span>' + esc(x[2]) + '</span></div>').join('');
+}
+
+function rendreJour(S, now){
+  const auj = isoJour(now);
+  document.getElementById('titre-jour').innerHTML = '<b>' + (jourVu === auj ? "Aujourd'hui" : jourLong(jourVu)) + '</b><small>J' + numJour(jourVu) + (jourVu === auj ? ' · ' + jourLong(jourVu) : '') + '</small>';
+  document.getElementById('btn-suivant').style.visibility = jourVu >= auj ? 'hidden' : 'visible';
+  document.getElementById('recap-jour').innerHTML = recapHTML(jourVu, S);
+  document.getElementById('conseils').innerHTML = jourVu === auj ? conseils(now, S) : '';
   const items = E.filter(e => e.date === jourVu).sort((a, b) => parDate(b, a));
   document.getElementById('fil').innerHTML = items.length ? items.map(ligneFil).join('') : '<li class="vide">Rien de noté pour ce jour</li>';
 }
-function tuile(v, l){ return '<div class="tuile"><div class="v">' + v + '</div><div class="l">' + l + '</div></div>'; }
 
 function titreEntree(e){
   const d = e.data || {};
@@ -439,8 +479,7 @@ function titreEntree(e){
     case 'Biberon': return e.ml + ' ml' + plage;
     case 'Couche': {
       const p = e.pipi === 0 ? '' : e.pipi === 1 ? 'pipi' : e.pipi === 2 ? 'double pipi' : e.pipi + ' pipis';
-      const tailles = ['petit', 'moyen', 'gros'];
-      const c = d.caca === 'traces' ? 'traces de caca' : tailles.indexOf(d.caca) >= 0 ? d.caca + ' caca' : (e.caca ? 'caca' : '');
+      const c = d.caca === 'traces' ? 'traces de caca' : CACA_COMPTE.indexOf(d.caca) >= 0 ? d.caca + ' caca' : (e.caca ? 'caca' : '');
       return [p, c].filter(Boolean).join(' + ') || 'couche propre';
     }
     case 'Dodo': return 'Dodo' + plage;
@@ -456,14 +495,15 @@ function sousTitre(e){
   const d = e.data || {}, p = [];
   if (e.type === 'Biberon') {
     if (d.reglage) p.push('réglage ' + d.reglage + (d.reste ? ', reste ' + d.reste + ' ml' : ''));
-    if (d.rots != null && d.rots !== '') p.push(d.rots + ' rot' + (d.rots === '0' || d.rots === '1' || d.rots === 0 || d.rots === 1 ? '' : 's'));
-    if (e.regurg) p.push('régurg ' + e.regurg);
+    if (d.rots != null && d.rots !== '') p.push(d.rots + (String(d.rots) === '0' || String(d.rots) === '1' ? ' rot' : ' rots'));
+    if (e.regurg) p.push('régurgitation ' + e.regurg);
+    if (d.tetine) p.push('tétine ' + d.tetine);
   }
   if (e.type === 'Couche') { if (d.couleur) p.push(d.couleur); if (d.texture) p.push(d.texture); }
   if (e.type === 'Dodo') { if (d.lieu) p.push(d.lieu); if (d.endort) p.push('endormissement ' + d.endort); }
-  if (e.type === 'Pleurs' && d.cause) p.push('cause : ' + d.cause);
+  if (e.type === 'Pleurs') { const cs = d.causes || (d.cause ? [d.cause] : []); if (cs.length) p.push('cause : ' + cs.join(', ')); if (d.puces && d.puces.length) p.push('calmée par : ' + d.puces.join(', ')); }
   if (e.type === 'Pesée' && d.lieu) p.push(d.lieu);
-  if (d.puces && e.type !== 'Soins') p.push(d.puces.join(', '));
+  if (d.puces && d.puces.length && e.type !== 'Soins' && e.type !== 'Pleurs') p.push(d.puces.join(', '));
   if (d.com) p.push(d.com); else if (e.detail && !Object.keys(d).length) p.push(e.detail);
   return p.join(' · ');
 }
@@ -476,14 +516,14 @@ function ligneFil(e){
 
 /* ---------- évolution ---------- */
 const METRIQUES = [
-  ['ml', '🍼 ml', j => j.ml], ['bibs', 'Bibs', j => j.bibs], ['moy', 'ml/bib', j => j.moy],
+  ['ml', '🍼 ml', j => j.ml], ['bibs', 'Biberons', j => j.bibs], ['moy', 'ml / bib', j => j.moy],
   ['ecart', '⏱ Écart', j => j.ecart ? Math.round(j.ecart) : 0], ['pipi', '💧 Pipis', j => j.pipi], ['caca', '💩 Cacas', j => j.caca],
-  ['regurg', '🤮 Régurg', j => j.regurg], ['poids', '⚖️ Poids', null], ['sommeil', '💤 Dodo', j => Math.round(j.sommeil)]
+  ['regurg', '🤮 Régurgitations', j => j.regurg], ['poids', '⚖️ Poids', null], ['sommeil', '💤 Dodo', j => Math.round(j.sommeil)]
 ];
 function rendreEvol(S){
   const jours = Object.keys(S).sort(), auj = isoJour(new Date());
   document.getElementById('metriques').innerHTML = METRIQUES.map(m => '<button class="puce' + (m[0] === metrique ? ' on' : '') + '" onclick="metrique=\'' + m[0] + '\';rendre()">' + m[1] + '</button>').join('');
-  const derniers = jours.slice(-21);
+  const derniers = jours.slice(-14);
   const val = k => {
     if (metrique === 'poids') { const p = poidsJour(k, S[k]); return p ? p.v : 0; }
     return METRIQUES.find(m => m[0] === metrique)[2](S[k]);
@@ -502,24 +542,42 @@ function rendreEvol(S){
     return '<div class="b' + (k === auj ? ' auj' : '') + '" style="height:' + Math.max(0, hpct) + '%"><i>' + fmt(v) + '</i></div>';
   }).join('');
   document.getElementById('graph-x').innerHTML = derniers.map(k => '<span>' + k.slice(8) + '</span>').join('');
-  let t = '<table><tr><th>Jour</th><th>🍼 ml</th><th>bibs</th><th>ml/bib</th><th>⏱</th><th>💧</th><th>💩</th><th>🤮</th><th>🎯</th><th>⚖️</th></tr>';
+  let t = '<table><thead><tr><th>Jour</th><th>🍼 ml</th><th>bibs</th><th>ml/bib</th><th>⏱</th><th>💧</th><th>💩</th><th>🤮</th><th>🎯</th><th>⚖️</th></tr></thead><tbody>';
   jours.slice().reverse().forEach(k => {
     const j = S[k], o = objectif(k), p = poidsJour(k, j);
     t += '<tr class="clic" onclick="allerJour(\'' + k + '\')"><td>' + jourCourt(k) + ' <small style="color:var(--doux)">J' + numJour(k) + '</small></td><td><b>' + j.ml + '</b></td><td>' + j.bibs + '</td><td>' + j.moy + '</td><td>' + (j.ecart ? duree(j.ecart) : '—') + '</td><td>' + j.pipi + '</td><td>' + j.caca + '</td><td>' + j.regurg + '</td><td>' + (o ? o.min + '-' + o.max : '—') + '</td><td>' + (p ? (p.est ? '≈' : '') + p.v : '—') + '</td></tr>';
   });
-  document.getElementById('tableau').innerHTML = t + '</table>';
+  document.getElementById('tableau').innerHTML = t + '</tbody></table>';
 }
 
+/* ---------- navigation ---------- */
 function onglet(n){
   ongletActif = n;
-  document.getElementById('vue-jour').classList.toggle('cache', n !== 'jour');
-  document.getElementById('vue-evol').classList.toggle('cache', n !== 'evol');
-  document.getElementById('o-jour').classList.toggle('actif', n === 'jour');
-  document.getElementById('o-evol').classList.toggle('actif', n === 'evol');
-  window.scrollTo(0, 0);
+  ['accueil', 'jour', 'evol'].forEach(v => {
+    document.getElementById('vue-' + v).classList.toggle('cache', v !== n);
+    document.getElementById('o-' + v).classList.toggle('actif', v === n);
+  });
+  document.getElementById('vue-' + n).scrollTop = 0;
 }
-function changerJour(n){ const auj = isoJour(new Date()), x = decaler(jourVu, n); if (x > auj) return; jourVu = x; rendre(); }
-function allerJour(k){ jourVu = k; onglet('jour'); rendre(); }
+function changerJour(n){
+  const auj = isoJour(new Date()), x = decaler(jourVu, n);
+  if (x > auj) return;
+  const premier = Object.keys(stats()).sort()[0];
+  if (premier && x < premier) return;
+  jourVu = x; rendre(); document.getElementById('vue-jour').scrollTop = 0;
+}
+function allerJour(k){ jourVu = k; rendre(); onglet('jour'); }
+(function(){   // glisser à gauche / à droite pour changer de jour
+  let x0 = null, y0 = null;
+  const v = document.getElementById('vue-jour');
+  v.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, {passive: true});
+  v.addEventListener('touchend', e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) changerJour(dx < 0 ? 1 : -1);
+    x0 = null;
+  }, {passive: true});
+})();
 
 /* ---------- formulaire ---------- */
 function ouvrir(type, entree){
@@ -533,13 +591,17 @@ function ouvrir(type, entree){
   CHAMPS[type].forEach(c => { if (c.def && d[c.k] == null) d[c.k] = c.def; });
   if (type === 'Biberon') {
     if (entree) { F.bu = entree.ml; F.reglage = d.reglage ? Number(d.reglage) : null; F.reste = d.reste ? Number(d.reste) : 0; if (entree.regurg) d.regurg = entree.regurg; }
-    else { F.reglage = Number(lsGet('maya_reglage', 120)); F.reste = 0; F.bu = CFG.brezza[F.reglage]; }
+    else { F.reglage = Number(lsGet('maya_reglage', 120)); F.reste = 0; F.bu = CFG.brezza[F.reglage]; d.tetine = lsGet('maya_tetine', ''); }
+    if (d.puces) {   // anciennes pastilles « tétine débit x »
+      d.puces = d.puces.filter(p => { const m = /^tétine débit (\d)$/.exec(p); if (m) { d.tetine = m[1]; return false; } return true; });
+    }
+    if (d.rots != null) d.rots = String(d.rots) === '3' ? '3+' : String(d.rots);
   }
   if (type === 'Couche' && entree) {
-    if (d.pipi == null || d.pipi === '') d.pipi = entree.pipi >= 3 ? '3+' : String(entree.pipi);
-    else d.pipi = String(d.pipi);
+    d.pipi = (d.pipi == null || d.pipi === '') ? (entree.pipi >= 3 ? '3+' : String(entree.pipi)) : (String(d.pipi) === '3' ? '3+' : String(d.pipi));
     if (!d.caca || d.caca === 'oui') d.caca = entree.caca ? 'petit' : 'non';
   }
+  if (type === 'Pleurs' && d.cause && !d.causes) { d.causes = [d.cause]; delete d.cause; }
   if (type === 'Régurg' && entree && entree.regurg) d.taille = entree.regurg;
   if (type === 'Pesée' && entree && entree.poids) d.poids = entree.poids;
   dessiner();
@@ -550,37 +612,43 @@ function fermer(){ document.getElementById('voile').classList.remove('ouvert'); 
 
 function dessiner(){
   const T = TYPES[F.type], d = F.d;
-  let h = '<h2>' + T.ic + ' ' + (F.id ? 'Modifier · ' : '') + T.nom + '<button onclick="fermer()" aria-label="Fermer">✕</button></h2>';
-  h += '<div class="champ"><div class="deux"><div><label class="lab">' + (T.fin ? 'Début' : 'Heure') + '</label><input type="time" value="' + F.heure + '" onchange="F.heure=this.value"></div>' +
-       '<div><label class="lab">Jour</label><input type="date" value="' + F.date + '" onchange="F.date=this.value"></div></div>' +
-       '<div class="mini"><button onclick="decalerDebut(0)">maintenant</button><button onclick="decalerDebut(-5)">−5 min</button><button onclick="decalerDebut(-10)">−10</button><button onclick="decalerDebut(-15)">−15</button><button onclick="decalerDebut(-30)">−30</button></div></div>';
-  if (T.fin) h += '<div class="champ"><label>Fin</label><input type="time" value="' + F.fin + '" onchange="F.fin=this.value">' +
-       '<div class="mini"><button onclick="fixerFin(0)">maintenant</button><button onclick="fixerFin(10)">début +10</button><button onclick="fixerFin(15)">+15</button><button onclick="fixerFin(20)">+20</button><button onclick="fixerFin(30)">+30</button><button onclick="F.fin=\'\';dessiner()">effacer</button></div></div>';
+  let h = '<div class="tete"><b>' + T.ic + ' ' + (F.id ? 'Modifier · ' : '') + T.nom + '</b><input type="date" value="' + F.date + '" onchange="F.date=this.value"><button class="x" onclick="fermer()" aria-label="Fermer">✕</button></div>';
+  if (T.fin) {
+    h += '<div class="deux champ"><div><span class="lab">Début</span><input type="time" value="' + F.heure + '" onchange="F.heure=this.value">' +
+         '<div class="mini"><button onclick="decalerDebut(0)">maint.</button><button onclick="decalerDebut(-5)">−5</button><button onclick="decalerDebut(-10)">−10</button><button onclick="decalerDebut(-15)">−15</button></div></div>' +
+         '<div><span class="lab">Fin</span><input type="time" value="' + F.fin + '" onchange="F.fin=this.value">' +
+         '<div class="mini"><button onclick="fixerFin(0)">maint.</button><button onclick="fixerFin(15)">+15</button><button onclick="fixerFin(30)">+30</button><button onclick="F.fin=\'\';dessiner()">✕</button></div></div></div>';
+  } else {
+    h += '<div class="champ"><span class="lab">Heure</span><div style="display:flex;gap:8px;align-items:center"><input type="time" style="width:120px;flex:none" value="' + F.heure + '" onchange="F.heure=this.value">' +
+         '<div class="mini" style="margin:0"><button onclick="decalerDebut(0)">maint.</button><button onclick="decalerDebut(-5)">−5</button><button onclick="decalerDebut(-10)">−10</button><button onclick="decalerDebut(-15)">−15</button><button onclick="decalerDebut(-30)">−30</button></div></div></div>';
+  }
   CHAMPS[F.type].forEach((c, ci) => {
     if (c.si && !c.si(d)) return;
     if (c.t === 'brezza') h += champBrezza();
-    else if (c.t === 'seg' || c.t === 'seg1') h += '<div class="champ"><label>' + c.l + '</label><div class="segment">' + c.o.map((o, oi) => '<button class="' + (String(d[c.k]) === o ? 'on' : '') + '" onclick="choisir(' + ci + ',' + oi + ')">' + esc(o) + '</button>').join('') + '</div></div>';
-    else if (c.t === 'puces') h += '<div class="champ"><label>' + c.l + '</label><div class="puces">' + c.o.map((o, oi) => '<button class="puce' + ((d.puces || []).indexOf(o) >= 0 ? ' on' : '') + '" onclick="basculer(' + ci + ',' + oi + ')">' + esc(o) + '</button>').join('') + '</div></div>';
-    else if (c.t === 'num') h += '<div class="champ"><label>' + c.l + '</label><input type="number" inputmode="decimal" step="' + c.step + '" value="' + esc(d[c.k] == null ? '' : d[c.k]) + '" onchange="F.d.' + c.k + '=this.value"></div>';
+    else if (c.t === 'seg') h += '<div class="ligne-f"><span class="lab">' + c.l + '</span><div class="segment">' + c.o.map((o, oi) => '<button class="' + (String(d[c.k]) === o ? 'on' : '') + '" onclick="choisir(' + ci + ',' + oi + ')">' + esc(o) + '</button>').join('') + '</div></div>';
+    else if (c.t === 'chips1' || c.t === 'puces') {
+      const actif = o => c.t === 'chips1' ? d[c.k] === o : (d[c.k] || []).indexOf(o) >= 0;
+      h += '<div class="champ"><span class="lab">' + c.l + '</span><div class="puces">' + c.o.map((o, oi) => '<button class="puce' + (actif(o) ? ' on' : '') + '" onclick="' + (c.t === 'chips1' ? 'choisir' : 'basculer') + '(' + ci + ',' + oi + ')">' + esc(o) + '</button>').join('') + '</div></div>';
+    }
+    else if (c.t === 'num') h += '<div class="ligne-f"><span class="lab">' + c.l + '</span><input type="number" inputmode="decimal" step="' + c.step + '" value="' + esc(d[c.k] == null ? '' : d[c.k]) + '" onchange="F.d.' + c.k + '=this.value"></div>';
   });
-  h += '<div class="champ"><label>Commentaire</label><textarea oninput="F.d.com=this.value" placeholder="Ex : a bu tranquillement">' + esc(d.com || '') + '</textarea></div>';
-  h += '<div class="champ"><label>Noté par</label><div class="segment">' + CFG.parents.map(p => '<button class="' + (F.par === p ? 'on' : '') + '" onclick="F.par=\'' + p + '\';dessiner()">' + p + '</button>').join('') + '</div></div>';
+  h += '<div class="champ"><input type="text" value="' + esc(d.com || '') + '" oninput="F.d.com=this.value" placeholder="Commentaire…"></div>';
+  h += '<div class="ligne-f"><span class="lab">Noté par</span><div class="segment">' + CFG.parents.map(p => '<button class="' + (F.par === p ? 'on' : '') + '" onclick="F.par=\'' + p + '\';dessiner()">' + p + '</button>').join('') + '</div></div>';
   h += '<div class="boutons">' + (F.id ? '<button class="btn danger" onclick="supprimer()">Supprimer</button>' : '<button class="btn second" onclick="fermer()">Annuler</button>') + '<button class="btn" onclick="enregistrer()">Enregistrer</button></div>';
   const feuille = document.getElementById('feuille'), y = feuille.scrollTop;
   feuille.innerHTML = h;
   feuille.scrollTop = y;
 }
 function champBrezza(){
-  return '<div class="champ"><label>Réglage Baby Brezza</label><div class="puces">' +
-    Object.keys(CFG.brezza).map(r => '<button class="puce' + (Number(r) === F.reglage ? ' on' : '') + '" onclick="choisirReglage(' + r + ')">' + r + '</button>').join('') + '</div>' +
-    (F.reglage ? '<div class="aide">≈ ' + CFG.brezza[F.reglage] + ' ml dans le biberon</div>' : '') + '</div>' +
-    '<div class="champ"><label>Reste dans le biberon</label><div class="stepper"><button onclick="ajusterReste(-5)">−</button><input type="number" inputmode="numeric" value="' + F.reste + '" onchange="F.reste=Math.max(0,+this.value||0);calculBu();dessiner()"><button onclick="ajusterReste(5)">+</button></div></div>' +
-    '<div class="champ"><label>Elle a bu</label><div class="bu"><input type="number" inputmode="numeric" value="' + F.bu + '" onchange="F.bu=Math.max(0,+this.value||0)"><span>ml</span></div></div>';
+  return '<div class="champ"><span class="lab">Réglage Baby Brezza' + (F.reglage ? ' · ≈ ' + CFG.brezza[F.reglage] + ' ml dans le biberon' : '') + '</span><div class="puces">' +
+    Object.keys(CFG.brezza).map(r => '<button class="puce' + (Number(r) === F.reglage ? ' on' : '') + '" style="flex:1;padding:7px 0" onclick="choisirReglage(' + r + ')">' + r + '</button>').join('') + '</div></div>' +
+    '<div class="deux champ"><div><span class="lab">Reste dans le biberon</span><div class="stepper"><button onclick="ajusterReste(-5)">−</button><input type="number" inputmode="numeric" value="' + F.reste + '" onchange="F.reste=Math.max(0,+this.value||0);calculBu();dessiner()"><button onclick="ajusterReste(5)">+</button></div></div>' +
+    '<div><span class="lab">Elle a bu</span><div class="bu"><input type="number" inputmode="numeric" value="' + F.bu + '" onchange="F.bu=Math.max(0,+this.value||0)"><span>ml</span></div></div></div>';
 }
-function decalerDebut(m){ F.heure = hhmm(ajouterMin(new Date(), m)); if (m === 0 || F.date !== isoJour(new Date())) F.date = isoJour(ajouterMin(new Date(), m)); dessiner(); }
+function decalerDebut(m){ const t = ajouterMin(new Date(), m); F.heure = hhmm(t); F.date = isoJour(t); dessiner(); }
 function fixerFin(m){ F.fin = m === 0 ? hhmm(new Date()) : hhmm(ajouterMin(versDate(F.date, F.heure), m)); dessiner(); }
-function choisir(ci, oi){ const c = CHAMPS[F.type][ci], v = c.o[oi]; F.d[c.k] = (c.t === 'seg1' && F.d[c.k] === v) ? '' : v; dessiner(); }
-function basculer(ci, oi){ const v = CHAMPS[F.type][ci].o[oi]; const p = F.d.puces || (F.d.puces = []); const i = p.indexOf(v); i >= 0 ? p.splice(i, 1) : p.push(v); dessiner(); }
+function choisir(ci, oi){ const c = CHAMPS[F.type][ci], v = c.o[oi]; F.d[c.k] = ((c.t === 'chips1' || c.libre) && F.d[c.k] === v) ? '' : v; dessiner(); }
+function basculer(ci, oi){ const c = CHAMPS[F.type][ci], v = c.o[oi]; const p = F.d[c.k] || (F.d[c.k] = []); const i = p.indexOf(v); i >= 0 ? p.splice(i, 1) : p.push(v); dessiner(); }
 function choisirReglage(r){ F.reglage = r; lsSet('maya_reglage', r); calculBu(); dessiner(); }
 function ajusterReste(x){ F.reste = Math.max(0, F.reste + x); calculBu(); dessiner(); }
 function calculBu(){ if (F.reglage) F.bu = Math.max(0, CFG.brezza[F.reglage] - F.reste); }
@@ -593,8 +661,9 @@ function construireEntree(){
     e.ml = F.bu;
     if (F.reglage) { d.reglage = F.reglage; if (F.reste) d.reste = F.reste; }
     e.regurg = d.regurg && d.regurg !== 'aucune' ? d.regurg : '';
+    if (d.tetine) lsSet('maya_tetine', d.tetine);
   }
-  if (t === 'Couche') { e.pipi = d.pipi === '3+' ? 3 : Number(d.pipi || 0); e.caca = d.caca && d.caca !== 'non' ? 1 : 0; }
+  if (t === 'Couche') { e.pipi = d.pipi === '3+' ? 3 : Number(d.pipi || 0); e.caca = CACA_COMPTE.indexOf(d.caca) >= 0 ? 1 : 0; }
   if (t === 'Régurg') e.regurg = d.taille || 'petite';
   if (t === 'Pesée') e.poids = Number(d.poids) || '';
   e.detail = [titreEntree(e), sousTitre(e)].filter(Boolean).join(' · ');
@@ -609,9 +678,9 @@ function enregistrer(){
   let msg = nouveau ? 'Noté ✓' : 'Modifié ✓';
   if (nouveau && e.type === 'Biberon') {
     const t = dt(e);
-    msg = '🍼 ' + e.ml + ' ml noté · gardez Maya droite 20-30 min 🤱<br>Prochain bib idéal ' + hFr(ajouterMin(t, CFG.ecartIdealMin)) + '-' + hFr(ajouterMin(t, CFG.ecartIdealMax)) + ' (pas avant ' + hFr(ajouterMin(t, CFG.ecartMin)) + ')';
+    msg = '🍼 ' + e.ml + ' ml noté · gardez Maya droite 20-30 min 🤱<br>Prochain biberon idéal ' + hFr(ajouterMin(t, CFG.ecartIdealMin)) + '-' + hFr(ajouterMin(t, CFG.ecartIdealMax)) + ' (pas avant ' + hFr(ajouterMin(t, CFG.ecartMin)) + ')';
   }
-  fermer();
+  document.getElementById('voile').classList.remove('ouvert'); F = null;
   if (nouveau) { e.id = 'tmp' + Date.now(); E.push(e); } else { E = E.map(x => x.id === e.id ? e : x); }
   rendre();
   toast(msg, nouveau && e.type === 'Biberon' ? 6000 : 1800);
@@ -619,7 +688,8 @@ function enregistrer(){
 }
 function supprimer(){
   if (!confirm('Supprimer cette entrée ?')) return;
-  const id = F.id; fermer();
+  const id = F.id;
+  document.getElementById('voile').classList.remove('ouvert'); F = null;
   E = E.filter(x => x.id !== id); rendre();
   envoyer({action: 'suppr', id: id});
 }
@@ -631,7 +701,7 @@ function ouvrirPlan(){
   const val = p ? hhmm(p) : hhmm(ajouterMin(base, CFG.ecartIdealMin));
   F = {plan: true};
   document.getElementById('feuille').innerHTML =
-    '<h2>⏰ Prochain biberon<button onclick="fermer()">✕</button></h2>' +
+    '<div class="tete"><b>⏰ Prochain biberon</b><button class="x" onclick="fermer()">✕</button></div>' +
     '<div class="champ"><label>Heure prévue</label><input type="time" id="plan-h" value="' + val + '">' +
     (b ? '<div class="mini"><button onclick="planRel(180)">dernier +3h</button><button onclick="planRel(210)">+3h30</button><button onclick="planRel(240)">+4h</button><button onclick="planRel(270)">+4h30</button></div>' : '') + '</div>' +
     '<div class="aide" style="margin-bottom:14px">Visible sur les deux téléphones. Disparaît dès que le biberon est noté.</div>' +
@@ -652,7 +722,7 @@ function sauverPlan(){
 function effacerPlan(){ PLAN = null; fermer(); rendre(); envoyer({action: 'plan', plan: null}); }
 
 /* ---------- serveur ---------- */
-const DEMO = API.indexOf('http') !== 0;
+const DEMO = window.FORCER_DEMO === true || API.indexOf('http') !== 0;
 function pin(){ return lsGet('maya_pin', ''); }
 function montrerPin(){ document.getElementById('ecran-pin').style.display = 'flex'; setTimeout(() => document.getElementById('pin').focus(), 100); }
 function validerPin(){ const v = document.getElementById('pin').value.trim(); if (!v) return; lsSet('maya_pin', v); document.getElementById('ecran-pin').style.display = 'none'; charger(); }
