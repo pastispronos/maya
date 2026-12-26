@@ -48,7 +48,8 @@
   body.nuit .prochain .modif{background:rgba(0,0,0,.25)}
   .barre{height:9px;border-radius:9px;background:rgba(255,255,255,.6);margin:9px 0 4px;position:relative;overflow:hidden}
   body.nuit .barre{background:rgba(0,0,0,.25)}
-  .barre .zone{position:absolute;top:0;bottom:0;background:rgba(79,179,138,.35)}
+  .barre .zone2{position:absolute;top:0;bottom:0;background:rgba(79,179,138,.18)}
+  .barre .zone{position:absolute;top:0;bottom:0;background:rgba(79,179,138,.45)}
   .barre .curseur{position:absolute;top:0;bottom:0;left:0;background:var(--rose-d);border-radius:9px}
   .barre .plan{position:absolute;top:-2px;bottom:-2px;width:3px;background:var(--texte);border-radius:2px}
   .reperes{display:flex;justify-content:space-between;font-size:10.5px;color:var(--doux)}
@@ -121,6 +122,17 @@
   th:first-child{z-index:2}
   tr.clic{cursor:pointer}
 
+  .reg h2{margin:0 0 6px;font-size:15px}
+  .trio{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .trio.deux-c{grid-template-columns:1fr 1fr;margin-top:6px}
+  .case{background:var(--bg);border-radius:13px;padding:5px 4px 6px;text-align:center}
+  .case small{display:block;font-size:11px;color:var(--doux)}
+  .case b{display:block;font-size:17px;margin:1px 0 3px}
+  .case .pm{display:flex;justify-content:center;gap:8px}
+  .case .pm button{border:0;width:32px;height:28px;border-radius:10px;background:var(--rose-l);color:var(--rose-d);font-size:18px;font-weight:700;line-height:1}
+  .brezza-g{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .brezza-g label{font-size:11.5px;color:var(--doux);text-align:center}
+  .brezza-g input{text-align:center !important;padding:5px 2px !important;min-height:34px;font-size:15px;margin-top:2px}
   .onglets{flex:none;background:var(--card);box-shadow:0 -4px 16px rgba(0,0,0,.06);display:flex;padding:6px 10px calc(6px + env(safe-area-inset-bottom));z-index:5}
   .onglets button{flex:1;border:0;background:none;color:var(--doux);font-size:12.5px;padding:5px;border-radius:14px}
   .onglets button span{display:block;font-size:21px}
@@ -220,12 +232,14 @@
     </div>
     <div class="carte tableau" id="tableau"></div>
   </section>
+  <section class="vue cache reg" id="vue-reglages"></section>
 </main>
 
 <nav class="onglets">
   <button id="o-accueil" class="actif" onclick="onglet('accueil')"><span>🏡</span>Accueil</button>
   <button id="o-jour" onclick="allerJour(isoJour(new Date()))"><span>📅</span>Journée</button>
   <button id="o-evol" onclick="onglet('evol')"><span>📈</span>Évolution</button>
+  <button id="o-reglages" onclick="onglet('reglages')"><span>⚙️</span>Réglages</button>
 </nav>
 
 <div class="voile" id="voile" onclick="if(event.target===this)fermer()">
@@ -241,9 +255,27 @@ const CFG = {
   priseParJour: 30,          // g/jour pour estimer le poids entre deux pesées
   parents: ['Gaby', 'Liza'],
   ecartMin: 150, ecartIdealMin: 210, ecartIdealMax: 240, ecartMax: 270,   // minutes : 2h30, 3h30, 4h, 4h30
-  joursAvantObjectif: 6,
+  joursAvantObjectif: 6
+};
+// Réglages modifiables dans l'onglet Réglages (partagés entre les téléphones)
+const DEFAUT = {
+  jour: {min: 210, ideal: 240, max: 270},     // minutes : 3h30 · 4h · 4h30
+  nuit: {min: 210, ideal: 240, max: 300},     // 3h30 · 4h · 5h
+  nuitDebut: 21, nuitFin: 7,
+  prise: 30,                                  // g/jour pour estimer le poids
   brezza: {60: 65, 90: 100, 120: 135, 150: 165, 180: 195, 210: 230, 240: 260}
 };
+function fusion(r){
+  const o = JSON.parse(JSON.stringify(DEFAUT));
+  if (r && typeof r === 'object') {
+    ['jour', 'nuit'].forEach(k => { if (r[k]) ['min', 'ideal', 'max'].forEach(x => { if (+r[k][x] > 0) o[k][x] = +r[k][x]; }); });
+    ['nuitDebut', 'nuitFin', 'prise'].forEach(k => { if (r[k] != null && !isNaN(+r[k])) o[k] = +r[k]; });
+    if (r.brezza) Object.keys(o.brezza).forEach(k => { if (+r.brezza[k] > 0) o.brezza[k] = +r.brezza[k]; });
+  }
+  return o;
+}
+let R = fusion(JSON.parse(lsGetBrut('maya_reglages') || 'null'));
+function lsGetBrut(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }
 /* ============================================ */
 
 const TYPES = {
@@ -329,7 +361,9 @@ function jourLong(iso){ const t = debutJour(iso).toLocaleDateString('fr-FR', {we
 function jourCourt(iso){ return debutJour(iso).toLocaleDateString('fr-FR', {weekday: 'short', day: '2-digit', month: '2-digit'}); }
 function minutes(a, b){ return (b - a) / 60000; }
 function ajouterMin(d, m){ return new Date(d.getTime() + m * 60000); }
-function estNuit(d){ const h = (d || new Date()).getHours(); return h >= 21 || h < 7; }
+function estNuit(d){ const h = (d || new Date()).getHours(); return R.nuitDebut > R.nuitFin ? (h >= R.nuitDebut || h < R.nuitFin) : (h >= R.nuitDebut && h < R.nuitFin); }
+function regles(t){ return estNuit(ajouterMin(t, R.jour.ideal)) ? R.nuit : R.jour; }
+function hDuree(m){ return Math.floor(m / 60) + 'h' + pad(m % 60); }
 function lsGet(k, def){ try { const v = localStorage.getItem(k); return v === null ? def : v; } catch (e) { return def; } }
 function lsSet(k, v){ try { localStorage.setItem(k, v); } catch (e) {} }
 
@@ -358,7 +392,7 @@ function stats(){
 function pesees(){ return E.filter(e => e.type === 'Pesée' && e.poids > 0).sort(parDate); }
 function poidsA(moment){
   const p = pesees().filter(e => dt(e) <= moment).pop();
-  return p ? p.poids + CFG.priseParJour * (moment - dt(p)) / 86400000 : null;
+  return p ? p.poids + R.prise * (moment - dt(p)) / 86400000 : null;
 }
 function poidsJour(iso, j){
   if (j && j.poids) return {v: j.poids, est: false};
@@ -393,6 +427,7 @@ function rendre(){
   document.getElementById('actions').innerHTML = Object.keys(TYPES).map(t => '<button class="c-' + t + '" onclick="ouvrir(\'' + t + '\')"><span>' + TYPES[t].ic + '</span>' + TYPES[t].nom + '</button>').join('');
   rendreJour(S, now);
   rendreEvol(S);
+  rendreReglages();
 }
 
 function rendreAge(now, S){
@@ -405,25 +440,29 @@ function rendreProchain(now){
   const el = document.getElementById('prochain');
   const b = dernier(e => e.type === 'Biberon');
   if (!b) { el.innerHTML = '<div class="grand">Aucun biberon noté</div>'; return; }
-  const t = dt(b), ec = minutes(t, now), p = planValide();
-  const pct = m => Math.max(0, Math.min(100, m / CFG.ecartMax * 100));
+  const t = dt(b), ec = minutes(t, now), p = planValide(), g = regles(t), nuit = g === R.nuit;
+  const fin = Math.max(g.max, p ? minutes(t, p) : 0);
+  const pct = m => Math.max(0, Math.min(100, m / fin * 100));
+  const H = m => hFr(ajouterMin(t, m));
   let grand, petit;
   if (p) {
     const reste = minutes(now, p);
     grand = 'Prévu à ' + hFr(p);
     petit = (reste >= 0 ? 'dans ' + duree(reste) : 'depuis ' + duree(-reste)) + (PLAN.par ? ' · fixé par ' + esc(PLAN.par) : '');
-  } else if (ec < CFG.ecartMin) { grand = 'Trop tôt pour un biberon'; petit = 'Possible dès ' + hFr(ajouterMin(t, CFG.ecartMin)) + ' · idéal ' + hFr(ajouterMin(t, CFG.ecartIdealMin)) + '-' + hFr(ajouterMin(t, CFG.ecartIdealMax)); }
-  else if (ec < CFG.ecartIdealMin) { grand = 'Possible si elle réclame'; petit = 'Idéal ' + hFr(ajouterMin(t, CFG.ecartIdealMin)) + '-' + hFr(ajouterMin(t, CFG.ecartIdealMax)); }
-  else if (ec <= CFG.ecartIdealMax) { grand = "C'est le bon moment 🍼"; petit = 'Au plus tard ' + hFr(ajouterMin(t, CFG.ecartMax)); }
-  else if (ec <= CFG.ecartMax) { grand = "Bientôt l'heure max"; petit = 'Au plus tard ' + hFr(ajouterMin(t, CFG.ecartMax)); }
-  else { grand = 'Au-delà de 4h30'; petit = estNuit(now) ? 'La nuit, souple si elle dort bien' : 'Proposez-lui le biberon'; }
+  } else if (ec < g.min) { grand = 'Prochain vers ' + H(g.ideal); petit = 'Possible dès ' + H(g.min) + ' · au plus tard ' + H(g.max); }
+  else if (ec < g.ideal - 15) { grand = 'Possible si elle réclame'; petit = 'Idéal ' + H(g.ideal) + ' · au plus tard ' + H(g.max); }
+  else if (ec <= g.ideal + 15) { grand = "C'est le bon moment 🍼"; petit = 'Au plus tard ' + H(g.max); }
+  else if (ec <= g.max) { grand = 'Au plus tard ' + H(g.max); petit = 'dans ' + duree(g.max - ec); }
+  else { grand = 'Au-delà de ' + hDuree(g.max); petit = nuit ? 'La nuit, souple si elle dort bien' : 'Proposez-lui le biberon'; }
+  if (nuit) petit += ' · 🌙 règles de nuit';
   el.innerHTML =
     '<div class="petit">Dernier biberon ' + hFr(t) + ' · ' + b.ml + ' ml · il y a ' + duree(ec) + '</div>' +
     '<div class="ligne"><div><div class="grand">' + grand + '</div><div class="petit">' + petit + '</div></div>' +
     '<button class="modif" onclick="ouvrirPlan()">✏️ ' + (p ? 'Modifier' : 'Prévoir') + '</button></div>' +
-    '<div class="barre"><div class="zone" style="left:' + pct(CFG.ecartIdealMin) + '%;width:' + (pct(CFG.ecartIdealMax) - pct(CFG.ecartIdealMin)) + '%"></div>' +
+    '<div class="barre"><div class="zone2" style="left:' + pct(g.min) + '%;width:' + (pct(g.max) - pct(g.min)) + '%"></div>' +
+    '<div class="zone" style="left:' + pct(g.ideal - 15) + '%;width:' + (pct(g.ideal + 15) - pct(g.ideal - 15)) + '%"></div>' +
     '<div class="curseur" style="width:' + pct(ec) + '%"></div>' + (p ? '<div class="plan" style="left:' + pct(minutes(t, p)) + '%"></div>' : '') + '</div>' +
-    '<div class="reperes"><span>' + hFr(t) + '</span><span>' + hFr(ajouterMin(t, CFG.ecartMin)) + '</span><span>' + hFr(ajouterMin(t, CFG.ecartIdealMin)) + '-' + hFr(ajouterMin(t, CFG.ecartIdealMax)) + '</span><span>' + hFr(ajouterMin(t, CFG.ecartMax)) + '</span></div>';
+    '<div class="reperes"><span>' + hFr(t) + '</span><span>dès ' + H(g.min) + '</span><span>idéal ' + H(g.ideal) + '</span><span>max ' + H(g.max) + '</span></div>';
 }
 
 function rendreEtats(now){
@@ -563,7 +602,7 @@ function rendreEvol(S){
 /* ---------- navigation ---------- */
 function onglet(n){
   ongletActif = n;
-  ['accueil', 'jour', 'evol'].forEach(v => {
+  ['accueil', 'jour', 'evol', 'reglages'].forEach(v => {
     document.getElementById('vue-' + v).classList.toggle('cache', v !== n);
     document.getElementById('o-' + v).classList.toggle('actif', v === n);
   });
@@ -589,6 +628,51 @@ function allerJour(k){ jourVu = k; rendre(); onglet('jour'); }
   }, {passive: true});
 })();
 
+/* ---------- réglages ---------- */
+let reglagesEnAttente = false, reglagesT = null;
+function caseR(label, chemin, txt){
+  return '<div class="case"><small>' + label + '</small><b>' + txt + '</b><div class="pm"><button onclick="changerReglage(\'' + chemin + '\',-1)">−</button><button onclick="changerReglage(\'' + chemin + '\',1)">+</button></div></div>';
+}
+function rendreReglages(){
+  const el = document.getElementById('vue-reglages');
+  if (el.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
+  const bloc = (k, titre) => '<div class="carte"><h2>' + titre + '</h2><div class="trio">' +
+    caseR('Minimum', k + '.min', hDuree(R[k].min)) + caseR('Idéal', k + '.ideal', hDuree(R[k].ideal)) + caseR('Maximum', k + '.max', hDuree(R[k].max)) + '</div>' +
+    (k === 'nuit' ? '<div class="trio deux-c">' + caseR('Nuit à partir de', 'nuitDebut', R.nuitDebut + 'h') + caseR('Jusqu’à', 'nuitFin', R.nuitFin + 'h') + '</div>' : '') + '</div>';
+  el.innerHTML =
+    bloc('jour', '☀️ Écart entre biberons · journée') + bloc('nuit', '🌙 Écart entre biberons · nuit') +
+    '<div class="carte"><h2>🍼 Baby Brezza · ml réels</h2><div class="brezza-g">' +
+    Object.keys(R.brezza).map(k => '<label>' + k + '<input type="number" inputmode="numeric" value="' + R.brezza[k] + '" onchange="changerBrezza(' + k + ',this.value)"></label>').join('') + '</div></div>' +
+    '<div class="carte"><div class="trio deux-c" style="margin:0">' + caseR('⚖️ Prise de poids estimée', 'prise', R.prise + ' g/jour') + '</div></div>';
+}
+function changerReglage(chemin, sens){
+  const [a, b] = chemin.split('.');
+  if (b) {
+    const g = R[a]; g[b] = Math.max(60, Math.min(600, g[b] + sens * 15));
+    if (b === 'min') { g.ideal = Math.max(g.ideal, g.min); g.max = Math.max(g.max, g.ideal); }
+    if (b === 'ideal') { g.min = Math.min(g.min, g.ideal); g.max = Math.max(g.max, g.ideal); }
+    if (b === 'max') { g.ideal = Math.min(g.ideal, g.max); g.min = Math.min(g.min, g.ideal); }
+  } else if (a === 'prise') R.prise = Math.max(0, Math.min(80, R.prise + sens * 5));
+  else R[a] = (R[a] + sens + 24) % 24;
+  sauverReglages();
+}
+function changerBrezza(k, v){ const n = Math.round(+v); if (n > 0 && n < 400) { R.brezza[k] = n; sauverReglages(); } else rendre(); }
+function sauverReglages(){
+  lsSet('maya_reglages', JSON.stringify(R));
+  reglagesEnAttente = true;
+  rendre();
+  clearTimeout(reglagesT);
+  reglagesT = setTimeout(() => {
+    if (DEMO) { reglagesEnAttente = false; return; }
+    fetch(API, {method: 'POST', body: JSON.stringify({action: 'reglages', reglages: R, pin: pin()})}).then(r => r.json()).then(r => {
+      reglagesEnAttente = false;
+      if (r && r.ok) { toast('Réglages enregistrés ✓'); recevoir(r); }
+      else if (r && /inconnue/.test(r.erreur || '')) toast('Réglages gardés sur ce téléphone : mets à jour Code.gs pour les partager', 4500);
+      else toast('⚠️ ' + ((r && r.erreur) || 'Erreur'), 4000);
+    }).catch(() => { reglagesEnAttente = false; toast('⚠️ Réglages non envoyés : vérifie la connexion', 4000); });
+  }, 900);
+}
+
 /* ---------- formulaire ---------- */
 function ouvrir(type, entree){
   const now = new Date();
@@ -601,7 +685,7 @@ function ouvrir(type, entree){
   CHAMPS[type].forEach(c => { if (c.def && d[c.k] == null) d[c.k] = c.def; });
   if (type === 'Biberon') {
     if (entree) { F.bu = entree.ml; F.reglage = d.reglage ? Number(d.reglage) : null; F.reste = d.reste ? Number(d.reste) : 0; if (entree.regurg) d.regurg = entree.regurg; }
-    else { F.reglage = Number(lsGet('maya_reglage', 120)); F.reste = 0; F.bu = CFG.brezza[F.reglage]; d.tetine = lsGet('maya_tetine', ''); }
+    else { F.reglage = Number(lsGet('maya_reglage', 120)); F.reste = 0; F.bu = R.brezza[F.reglage]; d.tetine = lsGet('maya_tetine', ''); }
     if (d.puces) {   // anciennes pastilles « tétine débit x »
       d.puces = d.puces.filter(p => { const m = /^tétine débit (\d)$/.exec(p); if (m) { d.tetine = m[1]; return false; } return true; });
     }
@@ -650,8 +734,8 @@ function dessiner(){
   feuille.scrollTop = y;
 }
 function champBrezza(){
-  return '<div class="champ"><span class="lab">Réglage Baby Brezza' + (F.reglage ? ' · ≈ ' + CFG.brezza[F.reglage] + ' ml dans le biberon' : '') + '</span><div class="puces">' +
-    Object.keys(CFG.brezza).map(r => '<button class="puce' + (Number(r) === F.reglage ? ' on' : '') + '" style="flex:1;padding:7px 0" onclick="choisirReglage(' + r + ')">' + r + '</button>').join('') + '</div></div>' +
+  return '<div class="champ"><span class="lab">Réglage Baby Brezza' + (F.reglage ? ' · ≈ ' + R.brezza[F.reglage] + ' ml dans le biberon' : '') + '</span><div class="puces">' +
+    Object.keys(R.brezza).map(r => '<button class="puce' + (Number(r) === F.reglage ? ' on' : '') + '" style="flex:1;padding:7px 0" onclick="choisirReglage(' + r + ')">' + r + '</button>').join('') + '</div></div>' +
     '<div class="deux champ"><div><span class="lab">Reste dans le biberon</span><div class="stepper"><button onclick="ajusterReste(-5)">−</button><input type="number" inputmode="numeric" value="' + F.reste + '" onchange="F.reste=Math.max(0,+this.value||0);calculBu();dessiner()"><button onclick="ajusterReste(5)">+</button></div></div>' +
     '<div><span class="lab">Elle a bu</span><div class="bu"><input type="number" inputmode="numeric" value="' + F.bu + '" onchange="F.bu=Math.max(0,+this.value||0)"><span>ml</span></div></div></div>';
 }
@@ -661,7 +745,7 @@ function choisir(ci, oi){ const c = CHAMPS[F.type][ci], v = c.o[oi]; F.d[c.k] = 
 function basculer(ci, oi){ const c = CHAMPS[F.type][ci], v = c.o[oi]; const p = F.d[c.k] || (F.d[c.k] = []); const i = p.indexOf(v); i >= 0 ? p.splice(i, 1) : p.push(v); dessiner(); }
 function choisirReglage(r){ F.reglage = r; lsSet('maya_reglage', r); calculBu(); dessiner(); }
 function ajusterReste(x){ F.reste = Math.max(0, F.reste + x); calculBu(); dessiner(); }
-function calculBu(){ if (F.reglage) F.bu = Math.max(0, CFG.brezza[F.reglage] - F.reste); }
+function calculBu(){ if (F.reglage) F.bu = Math.max(0, R.brezza[F.reglage] - F.reste); }
 
 function construireEntree(){
   const t = F.type, d = JSON.parse(JSON.stringify(F.d));
@@ -688,7 +772,8 @@ function enregistrer(){
   let msg = nouveau ? 'Noté ✓' : 'Modifié ✓';
   if (nouveau && e.type === 'Biberon') {
     const t = dt(e);
-    msg = '🍼 ' + e.ml + ' ml noté · gardez Maya droite 20-30 min 🤱<br>Prochain biberon idéal ' + hFr(ajouterMin(t, CFG.ecartIdealMin)) + '-' + hFr(ajouterMin(t, CFG.ecartIdealMax)) + ' (pas avant ' + hFr(ajouterMin(t, CFG.ecartMin)) + ')';
+    const g = regles(t);
+    msg = '🍼 ' + e.ml + ' ml noté · gardez Maya droite 20-30 min 🤱<br>Prochain biberon idéal ' + hFr(ajouterMin(t, g.ideal)) + ' (entre ' + hFr(ajouterMin(t, g.min)) + ' et ' + hFr(ajouterMin(t, g.max)) + ')';
   }
   document.getElementById('voile').classList.remove('ouvert'); F = null;
   if (nouveau) { e.id = 'tmp' + Date.now(); E.push(e); } else { E = E.map(x => x.id === e.id ? e : x); }
@@ -708,12 +793,13 @@ function supprimer(){
 function ouvrirPlan(){
   const b = dernier(e => e.type === 'Biberon'), p = planValide();
   const base = b ? dt(b) : new Date();
-  const val = p ? hhmm(p) : hhmm(ajouterMin(base, CFG.ecartIdealMin));
+  const g = regles(base);
+  const val = p ? hhmm(p) : hhmm(ajouterMin(base, g.ideal));
   F = {plan: true};
   document.getElementById('feuille').innerHTML =
     '<div class="tete"><b>⏰ Prochain biberon</b><button class="x" onclick="fermer()">✕</button></div>' +
     '<div class="champ"><label>Heure prévue</label><input type="time" id="plan-h" value="' + val + '">' +
-    (b ? '<div class="mini"><button onclick="planRel(180)">dernier +3h</button><button onclick="planRel(210)">+3h30</button><button onclick="planRel(240)">+4h</button><button onclick="planRel(270)">+4h30</button></div>' : '') + '</div>' +
+    (b ? '<div class="mini">' + [g.min, g.ideal, g.max].map((m, i) => '<button onclick="planRel(' + m + ')">' + (i ? '' : 'dernier ') + '+' + hDuree(m) + '</button>').join('') + '</div>' : '') + '</div>' +
     '<div class="aide" style="margin-bottom:14px">Visible sur les deux téléphones. Disparaît dès que le biberon est noté.</div>' +
     '<div class="boutons"><button class="btn second" onclick="effacerPlan()">Effacer</button><button class="btn" onclick="sauverPlan()">Enregistrer</button></div>';
   document.getElementById('voile').classList.add('ouvert');
@@ -744,6 +830,7 @@ function recevoir(r){
     toast('⚠️ ' + (r && r.erreur ? r.erreur : 'Erreur'), 4000); charger(); return;
   }
   E = (r.entrees || []).map(norm); PLAN = r.plan || null;
+  if (r.reglages && !reglagesEnAttente) { R = fusion(r.reglages); lsSet('maya_reglages', JSON.stringify(R)); }
   lsSet('maya_cache', JSON.stringify({entrees: E, plan: PLAN}));
   if (!F) rendre();
 }
