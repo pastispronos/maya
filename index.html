@@ -147,28 +147,28 @@
   .tete b{font-size:18px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .tete input{width:auto;min-height:34px;padding:5px 8px;font-size:14px;border-radius:11px}
   .tete .x{border:0;background:var(--bg);border-radius:50%;width:32px;height:32px;flex:none;font-size:15px;color:var(--doux)}
-  .champ{margin-bottom:8px}
+  .champ{margin-bottom:6px}
   .lab{display:block;font-size:12.5px;color:var(--doux);margin-bottom:5px}
-  .ligne-f{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+  .ligne-f{display:flex;align-items:center;gap:8px;margin-bottom:5px}
   .ligne-f > .lab{width:88px;flex:none;margin:0;line-height:1.2}
   .ligne-f > .segment{flex:1}
   .deux{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  input,textarea{width:100%;font:inherit;font-size:16px;color:var(--texte);background:var(--bg);border:2px solid transparent;border-radius:13px;padding:8px 11px;outline:none;-webkit-appearance:none;min-height:42px}
+  input,textarea{width:100%;font:inherit;font-size:16px;color:var(--texte);background:var(--bg);border:2px solid transparent;border-radius:13px;padding:6px 10px;outline:none;-webkit-appearance:none;min-height:38px}
   input:focus{border-color:var(--rose)}
-  .mini{display:flex;gap:5px;margin-top:5px;flex-wrap:wrap}
-  .mini button{border:0;background:var(--rose-l);color:var(--rose-d);border-radius:9px;padding:5px 7px;font-size:12.5px;font-weight:700}
+  .mini{display:flex;gap:5px;margin-top:4px;flex-wrap:wrap}
+  .mini button{border:0;background:var(--rose-l);color:var(--rose-d);border-radius:9px;padding:4px 7px;font-size:12.5px;font-weight:700}
   .puces{display:flex;flex-wrap:wrap;gap:6px}
-  .puce{border:0;background:var(--bg);color:var(--texte);font-size:13.5px;padding:6px 11px;border-radius:999px}
+  .puce{border:0;background:var(--bg);color:var(--texte);font-size:13.5px;padding:5px 10px;border-radius:999px}
   .puce.on{background:var(--rose);color:#fff}
   body.nuit .puce.on{color:#251c2b}
   .segment{display:flex;background:var(--bg);border-radius:13px;padding:3px;gap:3px}
-  .segment button{flex:1;border:0;background:none;font-size:14px;padding:7px 2px;border-radius:10px;color:var(--texte)}
+  .segment button{flex:1;border:0;background:none;font-size:14px;padding:5px 2px;border-radius:10px;color:var(--texte)}
   .segment button.on{background:var(--card);box-shadow:var(--ombre);color:var(--rose-d);font-weight:700}
   .stepper{display:flex;align-items:center;gap:6px}
-  .stepper button{border:0;width:38px;height:38px;flex:0 0 38px;border-radius:50%;background:var(--rose-l);color:var(--rose-d);font-size:21px;font-weight:700}
+  .stepper button{border:0;width:36px;height:36px;flex:0 0 36px;border-radius:50%;background:var(--rose-l);color:var(--rose-d);font-size:21px;font-weight:700}
   .stepper input{text-align:center;font-size:18px;font-weight:700;padding:6px 2px;min-width:0}
-  .bu{display:flex;align-items:baseline;justify-content:center;gap:4px;background:var(--rose-l);border-radius:14px;padding:2px 6px;height:42px}
-  .bu input{background:transparent;width:90px;text-align:center;font-size:26px;font-weight:700;color:var(--rose-d);padding:0;min-height:38px}
+  .bu{display:flex;align-items:baseline;justify-content:center;gap:4px;background:var(--rose-l);border-radius:14px;padding:0 6px;height:38px}
+  .bu input{background:transparent;width:80px;text-align:center;font-size:24px;font-weight:700;color:var(--rose-d);padding:0;min-height:36px}
   .bu span{color:var(--doux)}
   .aide{font-size:12px;color:var(--doux);margin-top:4px}
   .boutons{display:flex;gap:10px;margin-top:4px}
@@ -287,8 +287,10 @@ const TYPES = {
   'Soins':   {ic: '🩺', nom: 'Soins'},
   'Santé':   {ic: '🌡️', nom: 'Santé'},
   'Pesée':   {ic: '⚖️', nom: 'Pesée'},
+  'Brezza':  {ic: '☕', nom: 'Baby Brezza'},
   'Note':    {ic: '📝', nom: 'Note'}
 };
+const BOUTONS = ['Biberon', 'Couche', 'Dodo', 'Régurg', 'Pleurs', 'Soins', 'Santé', 'Brezza', 'Note'];
 // t : seg (choix unique en ligne) · chips1 (choix unique en pastilles) · puces (choix multiples) · num
 const CHAMPS = {
   'Biberon': [
@@ -296,7 +298,8 @@ const CHAMPS = {
     {k: 'rots', t: 'seg', l: 'Rots', o: ['0', '1', '2', '3+']},
     {k: 'regurg', t: 'seg', l: 'Régurgitation', o: ['aucune', 'petite', 'moyenne', 'grande'], def: 'aucune'},
     {k: 'tetine', t: 'seg', l: 'Tétine', o: ['1', '2', '3', '4'], libre: true},
-    {k: 'puces', t: 'puces', l: 'Précisions', o: ['hoquet', 'rot au milieu', 'gardée droite', "s'endort au bib", 'stimulée', 'pause body/change', 'bu vite', 'bu lentement', 'Hépar 30 ml', 'donné par maman', 'donné par papa']}
+    {k: 'droite', t: 'droite'},
+    {k: 'puces', t: 'puces', l: 'Précisions', o: ['hoquet', 'rot au milieu', "s'endort au bib", 'stimulée', 'pause body/change', 'bu vite', 'bu lentement', 'Hépar 30 ml', 'donné par maman', 'donné par papa']}
   ],
   'Couche': [
     {k: 'pipi', t: 'seg', l: 'Pipi', o: ['0', '1', '2', '3+'], def: '1'},
@@ -323,13 +326,19 @@ const CHAMPS = {
     {k: 'puces', t: 'puces', l: 'Soins faits', o: ['Vitamine D', 'Nombril', 'Yeux', 'Nez', 'Visage', 'Mains', 'Oreilles', 'Bain', 'Crème siège', 'Sérum phy', 'Ongles', 'Massage']}
   ],
   'Santé': [
+    {k: 'poids', t: 'num', l: 'Poids (g)', step: '1'},
+    {k: 'taille', t: 'num', l: 'Taille (cm)', step: '0.5'},
     {k: 'temp', t: 'num', l: 'Température (°C)', step: '0.1'},
+    {k: 'lieu', t: 'chips1', l: 'Où', o: ['maison', 'sage-femme', 'pédiatre', 'PMI', 'maternité']},
     {k: 'puces', t: 'puces', l: 'Symptômes / traitements', o: ['hoquet', 'morve', 'toux', 'éternuements', 'caca d’œil', 'rougeurs', 'boutons', 'pertes blanches', 'yeux collés', 'Hépar 30 ml', 'médicament']}
   ],
   'Pesée': [
     {k: 'poids', t: 'num', l: 'Poids (g)', step: '1'},
     {k: 'taille', t: 'num', l: 'Taille (cm)', step: '0.5'},
     {k: 'lieu', t: 'chips1', l: 'Où', o: ['maison', 'sage-femme', 'pédiatre', 'PMI', 'maternité']}
+  ],
+  'Brezza': [
+    {k: 'puces', t: 'puces', l: 'Actions', o: ['Remplir l’eau', 'Remettre le lait', 'Rinçage égouttoir', 'Détartrage', 'Autres']}
   ],
   'Note': [
     {k: 'puces', t: 'puces', l: 'Thème', o: ['balade', 'visite sage-femme', 'visite pédiatre', 'sourires', 'éveil', 'peau à peau', 'temps sur le ventre', 'famille', 'sortie']}
@@ -378,7 +387,7 @@ function stats(){
   E.forEach(e => {
     const j = get(e.date);
     if (e.type === 'Couche'){ j.pipi += e.pipi; j.caca += nbCaca(e); }
-    if (e.type === 'Pesée' && e.poids > 0) j.poids = e.poids;
+    if (poidsE(e) > 0) j.poids = poidsE(e);
     if (e.type === 'Pleurs') j.pleurs++;
     if (e.type === 'Dodo' && e.fin) j.sommeil += minutes(dt(e), dtFin(e));
     j.regurg += nbRegurg(e);
@@ -389,10 +398,11 @@ function stats(){
   });
   return J;
 }
-function pesees(){ return E.filter(e => e.type === 'Pesée' && e.poids > 0).sort(parDate); }
+function poidsE(e){ return (e.type === 'Pesée' || e.type === 'Santé') ? (e.poids || +(e.data && e.data.poids) || 0) : 0; }
+function pesees(){ return E.filter(e => poidsE(e) > 0).sort(parDate); }
 function poidsA(moment){
   const p = pesees().filter(e => dt(e) <= moment).pop();
-  return p ? p.poids + R.prise * (moment - dt(p)) / 86400000 : null;
+  return p ? poidsE(p) + R.prise * (moment - dt(p)) / 86400000 : null;
 }
 function poidsJour(iso, j){
   if (j && j.poids) return {v: j.poids, est: false};
@@ -424,7 +434,7 @@ function rendre(){
   rendreProchain(now);
   rendreEtats(now);
   document.getElementById('recap-accueil').innerHTML = '<div class="titre-recap"><b>Aujourd’hui</b><span>tout le détail ›</span></div>' + recapHTML(auj, S);
-  document.getElementById('actions').innerHTML = Object.keys(TYPES).map(t => '<button class="c-' + t + '" onclick="ouvrir(\'' + t + '\')"><span>' + TYPES[t].ic + '</span>' + TYPES[t].nom + '</button>').join('');
+  document.getElementById('actions').innerHTML = BOUTONS.map(t => '<button class="c-' + t + '" onclick="ouvrir(\'' + t + '\')"><span>' + TYPES[t].ic + '</span>' + TYPES[t].nom + '</button>').join('');
   rendreJour(S, now);
   rendreEvol(S);
   rendreReglages();
@@ -530,7 +540,8 @@ function titreEntree(e){
     case 'Régurg': return 'Régurgitation ' + (e.regurg || d.taille || '');
     case 'Pleurs': return 'Pleurs' + (d.intensite ? ' ' + d.intensite : '') + plage;
     case 'Soins': return (d.puces && d.puces.length) ? d.puces.join(', ') : 'Soins';
-    case 'Santé': return d.temp ? d.temp + ' °C' : 'Santé';
+    case 'Santé': { const w = poidsE(e); return [w ? w + ' g' : '', d.taille ? d.taille + ' cm' : '', d.temp ? d.temp + ' °C' : ''].filter(Boolean).join(' · ') || 'Santé'; }
+    case 'Brezza': return (d.puces && d.puces.length) ? d.puces.join(', ') : 'Baby Brezza';
     case 'Pesée': return (e.poids ? e.poids + ' g' : 'Pesée') + (d.taille ? ' · ' + d.taille + ' cm' : '');
     default: return '';
   }
@@ -542,12 +553,13 @@ function sousTitre(e){
     if (d.rots != null && d.rots !== '') p.push(d.rots + (String(d.rots) === '0' || String(d.rots) === '1' ? ' rot' : ' rots'));
     if (e.regurg) p.push('régurgitation ' + e.regurg);
     if (d.tetine) p.push('tétine ' + d.tetine);
+    if (d.droiteDebut || d.droiteFin) p.push('tenue droite ' + (d.droiteDebut || '?').replace(':', 'h') + (d.droiteFin ? '→' + d.droiteFin.replace(':', 'h') + (d.droiteDebut ? ' (' + duree((versDate(e.date, d.droiteFin) - versDate(e.date, d.droiteDebut) + 86400000) % 86400000 / 60000) + ')' : '') : ''));
   }
   if (e.type === 'Couche') { if (d.couleur) p.push(d.couleur); if (d.texture) p.push(d.texture); }
   if (e.type === 'Dodo') { if (d.lieu) p.push(d.lieu); if (d.endort) p.push('endormissement ' + d.endort); }
   if (e.type === 'Pleurs') { const cs = d.causes || (d.cause ? [d.cause] : []); if (cs.length) p.push('cause : ' + cs.join(', ')); if (d.puces && d.puces.length) p.push('calmée par : ' + d.puces.join(', ')); }
-  if (e.type === 'Pesée' && d.lieu) p.push(d.lieu);
-  if (d.puces && d.puces.length && e.type !== 'Soins' && e.type !== 'Pleurs') p.push(d.puces.join(', '));
+  if ((e.type === 'Pesée' || e.type === 'Santé') && d.lieu) p.push(d.lieu);
+  if (d.puces && d.puces.length && e.type !== 'Soins' && e.type !== 'Pleurs' && e.type !== 'Brezza') p.push(d.puces.join(', '));
   if (d.com) p.push(d.com); else if (e.detail && !Object.keys(d).length) p.push(e.detail);
   return p.join(' · ');
 }
@@ -697,7 +709,7 @@ function ouvrir(type, entree){
   }
   if (type === 'Pleurs' && d.cause && !d.causes) { d.causes = [d.cause]; delete d.cause; }
   if (type === 'Régurg' && entree && entree.regurg) d.taille = entree.regurg;
-  if (type === 'Pesée' && entree && entree.poids) d.poids = entree.poids;
+  if ((type === 'Pesée' || type === 'Santé') && entree && entree.poids) d.poids = entree.poids;
   dessiner();
   document.getElementById('voile').classList.add('ouvert');
 }
@@ -719,6 +731,8 @@ function dessiner(){
   CHAMPS[F.type].forEach((c, ci) => {
     if (c.si && !c.si(d)) return;
     if (c.t === 'brezza') h += champBrezza();
+    else if (c.t === 'droite') h += '<div class="champ"><div class="ligne-f" style="margin-bottom:0"><span class="lab">Tenue droite</span><input type="time" style="flex:1;min-width:0" value="' + (d.droiteDebut || '') + '" onchange="F.d.droiteDebut=this.value"><input type="time" style="flex:1;min-width:0" value="' + (d.droiteFin || '') + '" onchange="F.d.droiteFin=this.value"></div>' +
+      '<div class="mini" style="margin-left:96px"><button onclick="droite(0)">= fin bib</button><button onclick="droite(15)">+15</button><button onclick="droite(20)">+20</button><button onclick="droite(30)">+30</button><button onclick="droite(-1)">maint.</button></div></div>';
     else if (c.t === 'seg') h += '<div class="ligne-f"><span class="lab">' + c.l + '</span><div class="segment">' + c.o.map((o, oi) => '<button class="' + (String(d[c.k]) === o ? 'on' : '') + '" onclick="choisir(' + ci + ',' + oi + ')">' + esc(o) + '</button>').join('') + '</div></div>';
     else if (c.t === 'chips1' || c.t === 'puces') {
       const actif = o => c.t === 'chips1' ? d[c.k] === o : (d[c.k] || []).indexOf(o) >= 0;
@@ -736,8 +750,16 @@ function dessiner(){
 function champBrezza(){
   return '<div class="champ"><span class="lab">Réglage Baby Brezza' + (F.reglage ? ' · ≈ ' + R.brezza[F.reglage] + ' ml dans le biberon' : '') + '</span><div class="puces">' +
     Object.keys(R.brezza).map(r => '<button class="puce' + (Number(r) === F.reglage ? ' on' : '') + '" style="flex:1;padding:7px 0" onclick="choisirReglage(' + r + ')">' + r + '</button>').join('') + '</div></div>' +
-    '<div class="deux champ"><div><span class="lab">Reste dans le biberon</span><div class="stepper"><button onclick="ajusterReste(-5)">−</button><input type="number" inputmode="numeric" value="' + F.reste + '" onchange="F.reste=Math.max(0,+this.value||0);calculBu();dessiner()"><button onclick="ajusterReste(5)">+</button></div></div>' +
-    '<div><span class="lab">Elle a bu</span><div class="bu"><input type="number" inputmode="numeric" value="' + F.bu + '" onchange="F.bu=Math.max(0,+this.value||0)"><span>ml</span></div></div></div>';
+    '<div class="deux champ" style="align-items:center"><div style="display:flex;align-items:center;gap:6px"><span class="lab" style="margin:0;width:40px;line-height:1.1">Reste</span><div class="stepper" style="flex:1;min-width:0"><button onclick="ajusterReste(-5)">−</button><input type="number" inputmode="numeric" value="' + F.reste + '" onchange="F.reste=Math.max(0,+this.value||0);calculBu();dessiner()"><button onclick="ajusterReste(5)">+</button></div></div>' +
+    '<div style="display:flex;align-items:center;gap:6px"><span class="lab" style="margin:0;line-height:1.1">Bu</span><div class="bu" style="flex:1"><input type="number" inputmode="numeric" value="' + F.bu + '" onchange="F.bu=Math.max(0,+this.value||0)"><span>ml</span></div></div></div>';
+}
+function droite(m){
+  if (m === 0) F.d.droiteDebut = F.fin || hhmm(new Date());
+  else {
+    if (!F.d.droiteDebut) F.d.droiteDebut = F.fin || F.heure;
+    F.d.droiteFin = m < 0 ? hhmm(new Date()) : hhmm(ajouterMin(versDate(F.date, F.d.droiteDebut), m));
+  }
+  dessiner();
 }
 function decalerDebut(m){ const t = ajouterMin(new Date(), m); F.heure = hhmm(t); F.date = isoJour(t); dessiner(); }
 function fixerFin(m){ F.fin = m === 0 ? hhmm(new Date()) : hhmm(ajouterMin(versDate(F.date, F.heure), m)); dessiner(); }
@@ -759,7 +781,7 @@ function construireEntree(){
   }
   if (t === 'Couche') { e.pipi = d.pipi === '3+' ? 3 : Number(d.pipi || 0); e.caca = CACA_COMPTE.indexOf(d.caca) >= 0 ? 1 : 0; }
   if (t === 'Régurg') e.regurg = d.taille || 'petite';
-  if (t === 'Pesée') e.poids = Number(d.poids) || '';
+  if (t === 'Pesée' || t === 'Santé') e.poids = Number(d.poids) || '';
   e.detail = [titreEntree(e), sousTitre(e)].filter(Boolean).join(' · ');
   return e;
 }
