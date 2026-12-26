@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Maya">
+<meta name="theme-color" content="#fff5f8">
+<title>Maya</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#fff5f8; --card:#ffffff; --rose:#f6a6c1; --rose-d:#df6f99; --rose-l:#ffe3ec;
+    --peche:#ffdccb; --lavande:#ebe2ff; --menthe:#d9f4ea; --jaune:#fff1c9; --ciel:#dff0ff;
+    --texte:#4b3843; --doux:#9b8691; --ligne:#f3dbe4; --ombre:0 6px 18px rgba(223,111,153,.12);
+    --ok:#4fb38a; --alerte:#e8884f;
+  }
+  body.nuit{
+    --bg:#251c2b; --card:#33283b; --rose:#d98bab; --rose-d:#f0a3c2; --rose-l:#45334f;
+    --peche:#4a3640; --lavande:#3d3452; --menthe:#2f4540; --jaune:#4a4230; --ciel:#2e3a4a;
+    --texte:#f5e8ef; --doux:#b9a5b4; --ligne:#45384d; --ombre:0 6px 18px rgba(0,0,0,.3);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--texte);font-family:'Quicksand',system-ui,sans-serif;font-weight:600}
+  body{padding:env(safe-area-inset-top) 0 calc(80px + env(safe-area-inset-bottom))}
+  button{font-family:inherit;cursor:pointer}
+  .wrap{max-width:520px;margin:0 auto;padding:12px 14px 0}
+  header{display:flex;justify-content:space-between;align-items:center;margin:4px 2px 12px}
+  header h1{margin:0;font-size:30px;font-weight:700;color:var(--rose-d)}
+  header .age{text-align:right;font-size:13px;color:var(--doux);line-height:1.4}
+  header .age b{color:var(--texte);font-size:15px}
+  .carte{background:var(--card);border-radius:22px;box-shadow:var(--ombre);padding:16px;margin-bottom:12px}
+  .prochain{background:linear-gradient(135deg,var(--rose-l),var(--lavande))}
+  .prochain .petit{font-size:13px;color:var(--doux)}
+  .prochain .grand{font-size:23px;font-weight:700;margin:4px 0 2px}
+  .prochain .ligne{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .prochain .modif{border:0;background:rgba(255,255,255,.75);color:var(--rose-d);border-radius:14px;padding:8px 12px;font-size:14px;font-weight:700;white-space:nowrap}
+  body.nuit .prochain .modif{background:rgba(0,0,0,.25)}
+  .barre{height:10px;border-radius:10px;background:rgba(255,255,255,.6);margin:12px 0 6px;position:relative;overflow:hidden}
+  body.nuit .barre{background:rgba(0,0,0,.25)}
+  .barre .zone{position:absolute;top:0;bottom:0;background:rgba(79,179,138,.35)}
+  .barre .curseur{position:absolute;top:0;bottom:0;left:0;background:var(--rose-d);border-radius:10px}
+  .barre .plan{position:absolute;top:-2px;bottom:-2px;width:3px;background:var(--texte);border-radius:2px}
+  .reperes{display:flex;justify-content:space-between;font-size:11px;color:var(--doux)}
+  .etats{display:flex;gap:8px;overflow-x:auto;margin:0 -2px 12px;padding:2px}
+  .etat{flex:0 0 auto;background:var(--card);box-shadow:var(--ombre);border-radius:999px;padding:8px 12px;font-size:13px;white-space:nowrap}
+  .etat.ok{background:var(--menthe)} .etat.att{background:#ffe0d1} body.nuit .etat.att{background:#5a3a32}
+  .actions{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:12px}
+  .actions button{border:0;border-radius:20px;padding:12px 4px;font-size:13.5px;color:var(--texte);box-shadow:var(--ombre);display:flex;flex-direction:column;align-items:center;gap:3px}
+  .actions button span{font-size:27px}
+  .c-Biberon{background:var(--rose-l)} .c-Couche{background:var(--peche)} .c-Dodo{background:var(--lavande)}
+  .c-Régurg{background:var(--jaune)} .c-Pleurs{background:var(--ciel)} .c-Soins{background:var(--menthe)}
+  .c-Santé{background:#ffe6e0} body.nuit .c-Santé{background:#4a3236} .c-Pesée{background:var(--card)} .c-Note{background:var(--card)}
+  .tuiles{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+  .tuile{background:var(--bg);border-radius:14px;padding:9px 4px;text-align:center}
+  .tuile .v{font-size:17px;font-weight:700;white-space:nowrap}
+  .tuile .l{font-size:11px;color:var(--doux)}
+  .objectif{margin-top:12px}
+  .objectif .l1{display:flex;justify-content:space-between;font-size:13px;color:var(--doux)}
+  .jauge{height:12px;border-radius:12px;background:var(--bg);margin-top:6px;position:relative;overflow:hidden}
+  .jauge .rempli{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,var(--rose),var(--rose-d));border-radius:12px}
+  .jauge .cible{position:absolute;top:0;bottom:0;border-left:2px dashed var(--ok);border-right:2px dashed var(--ok)}
+  .conseil{display:flex;gap:10px;align-items:flex-start;background:var(--jaune);border-radius:16px;padding:10px 12px;margin-bottom:8px;font-size:14px;line-height:1.4}
+  .conseil.alerte{background:#ffe0d1} body.nuit .conseil.alerte{background:#5a3a32}
+  .nav-jour{display:flex;align-items:center;justify-content:space-between;margin:6px 2px 10px}
+  .nav-jour button{border:0;background:var(--card);box-shadow:var(--ombre);width:40px;height:40px;border-radius:50%;font-size:20px;color:var(--rose-d)}
+  .nav-jour .t{text-align:center}
+  .nav-jour .t b{display:block;font-size:17px}
+  .nav-jour .t small{color:var(--doux)}
+  .fil{list-style:none;margin:0;padding:0}
+  .fil li{display:flex;gap:10px;padding:10px 2px;border-bottom:1px solid var(--ligne);align-items:flex-start}
+  .fil li:last-child{border-bottom:0}
+  .fil .h{min-width:44px;font-weight:700;color:var(--rose-d);padding-top:2px;font-size:14px}
+  .fil .ic{font-size:20px;width:26px;text-align:center}
+  .fil .c{flex:1;min-width:0}
+  .fil .c b{display:block;font-size:15px}
+  .fil .c small{display:block;color:var(--doux);font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+  .fil .par{font-size:11px;color:var(--doux);background:var(--bg);border-radius:8px;padding:2px 6px;align-self:center}
+  .fil li.tmp{opacity:.55}
+  .vide{color:var(--doux);text-align:center;padding:16px}
+  .metriques{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px}
+  .graph{display:flex;align-items:flex-end;gap:4px;height:150px;position:relative;margin:18px 0 4px}
+  .graph .b{flex:1;background:linear-gradient(180deg,var(--rose),var(--rose-l));border-radius:6px 6px 2px 2px;position:relative;min-height:2px}
+  .graph .b.auj{background:linear-gradient(180deg,var(--rose-d),var(--rose))}
+  .graph .b i{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-style:normal;font-size:9.5px;color:var(--doux);white-space:nowrap}
+  .graph .bande{position:absolute;left:0;right:0;background:rgba(79,179,138,.15);border-top:1px dashed var(--ok);border-bottom:1px dashed var(--ok)}
+  .graph-x{display:flex;gap:4px;font-size:9.5px;color:var(--doux)}
+  .graph-x span{flex:1;text-align:center}
+  .tableau{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}
+  th,td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--ligne)}
+  th{color:var(--doux);font-weight:600;font-size:12px}
+  td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:var(--card)}
+  tr.clic{cursor:pointer}
+  .onglets{position:fixed;left:0;right:0;bottom:0;background:var(--card);box-shadow:0 -4px 16px rgba(0,0,0,.06);display:flex;padding:8px 10px calc(8px + env(safe-area-inset-bottom));z-index:5}
+  .onglets button{flex:1;border:0;background:none;color:var(--doux);font-size:13px;padding:6px;border-radius:14px}
+  .onglets button span{display:block;font-size:22px}
+  .onglets button.actif{color:var(--rose-d);background:var(--rose-l)}
+  .voile{position:fixed;inset:0;background:rgba(60,30,45,.35);z-index:10;display:none;align-items:flex-end;justify-content:center}
+  .voile.ouvert{display:flex}
+  .feuille{background:var(--card);width:100%;max-width:520px;border-radius:26px 26px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;animation:monte .22s ease-out}
+  @keyframes monte{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+  .feuille h2{margin:0 0 12px;font-size:20px;display:flex;justify-content:space-between;align-items:center}
+  .feuille h2 button{border:0;background:var(--bg);border-radius:50%;width:34px;height:34px;font-size:16px;color:var(--doux)}
+  .champ{margin-bottom:14px}
+  .champ > label,.lab{display:block;font-size:13px;color:var(--doux);margin-bottom:6px}
+  .deux{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  input,textarea{width:100%;font:inherit;font-size:16px;color:var(--texte);background:var(--bg);border:2px solid transparent;border-radius:14px;padding:11px 12px;outline:none;-webkit-appearance:none;min-height:46px}
+  input:focus,textarea:focus{border-color:var(--rose)}
+  textarea{min-height:64px;resize:vertical}
+  .mini{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+  .mini button{border:0;background:var(--rose-l);color:var(--rose-d);border-radius:10px;padding:6px 9px;font-size:13px;font-weight:700}
+  .puces{display:flex;flex-wrap:wrap;gap:8px}
+  .puce{border:0;background:var(--bg);color:var(--texte);font-size:14px;padding:9px 12px;border-radius:999px}
+  .puce.on{background:var(--rose);color:#fff}
+  body.nuit .puce.on{color:#251c2b}
+  .segment{display:flex;background:var(--bg);border-radius:14px;padding:4px;gap:4px}
+  .segment button{flex:1;border:0;background:none;font-size:14.5px;padding:10px 2px;border-radius:11px;color:var(--texte)}
+  .segment button.on{background:var(--card);box-shadow:var(--ombre);color:var(--rose-d);font-weight:700}
+  .stepper{display:flex;align-items:center;gap:10px}
+  .stepper button{border:0;width:46px;height:46px;flex:0 0 46px;border-radius:50%;background:var(--rose-l);color:var(--rose-d);font-size:24px;font-weight:700}
+  .stepper input{text-align:center;font-size:22px;font-weight:700}
+  .bu{display:flex;align-items:baseline;justify-content:center;gap:6px;background:var(--rose-l);border-radius:18px;padding:8px}
+  .bu input{background:transparent;width:120px;text-align:center;font-size:34px;font-weight:700;color:var(--rose-d);padding:4px}
+  .bu span{color:var(--doux)}
+  .aide{font-size:12.5px;color:var(--doux);margin-top:6px}
+  .boutons{display:flex;gap:10px;margin-top:6px}
+  .btn{flex:1;border:0;border-radius:16px;padding:15px;font-size:16px;font-weight:700;background:var(--rose-d);color:#fff}
+  .btn.second{background:var(--bg);color:var(--texte);flex:.6}
+  .btn.danger{background:#fbe1e1;color:#c0504d;flex:.6}
+  .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--texte);color:var(--bg);padding:12px 16px;border-radius:16px;font-size:14px;width:max-content;max-width:90%;box-shadow:var(--ombre);z-index:30;display:none;text-align:center;line-height:1.45}
+  .synchro{position:fixed;top:calc(8px + env(safe-area-inset-top));right:12px;font-size:12px;color:var(--doux);z-index:30;display:none;background:var(--card);padding:4px 8px;border-radius:10px;box-shadow:var(--ombre)}
+  .ecran-pin{position:fixed;inset:0;background:var(--bg);z-index:40;display:none;flex-direction:column;align-items:center;justify-content:center;padding:30px;text-align:center}
+  .ecran-pin h1{color:var(--rose-d);font-size:40px;margin:0 0 8px}
+  .ecran-pin input{max-width:220px;text-align:center;font-size:28px;letter-spacing:8px;margin:18px 0}
+  .ecran-pin .btn{max-width:220px}
+  .cache{display:none !important}
+</style>
+</head>
+<body>
+<div class="synchro" id="synchro">⏳ synchro…</div>
+<div class="ecran-pin" id="ecran-pin">
+  <h1>Maya 🎀</h1>
+  <div style="color:var(--doux)">Code de l'appli</div>
+  <input id="pin" type="password" inputmode="numeric" autocomplete="off">
+  <button class="btn" onclick="validerPin()">Entrer</button>
+</div>
+
+<div class="wrap">
+  <header>
+    <h1>Maya 🎀</h1>
+    <div class="age" id="age"></div>
+  </header>
+
+  <section id="vue-jour">
+    <div class="carte prochain" id="prochain"></div>
+    <div class="etats" id="etats"></div>
+    <div class="actions" id="actions"></div>
+    <div id="conseils"></div>
+    <div class="nav-jour">
+      <button onclick="changerJour(-1)" aria-label="Jour précédent">‹</button>
+      <div class="t" id="titre-jour"></div>
+      <button onclick="changerJour(1)" id="btn-suivant" aria-label="Jour suivant">›</button>
+    </div>
+    <div class="carte" id="resume"></div>
+    <div class="carte"><ul class="fil" id="fil"></ul></div>
+  </section>
+
+  <section id="vue-evol" class="cache">
+    <div class="carte">
+      <div class="metriques puces" id="metriques"></div>
+      <div class="graph" id="graph"></div>
+      <div class="graph-x" id="graph-x"></div>
+    </div>
+    <div class="carte tableau" id="tableau"></div>
+  </section>
+</div>
+
+<nav class="onglets">
+  <button id="o-jour" class="actif" onclick="onglet('jour')"><span>🏡</span>Journée</button>
+  <button id="o-evol" onclick="onglet('evol')"><span>📈</span>Évolution</button>
+</nav>
+
+<div class="voile" id="voile" onclick="if(event.target===this)fermer()">
+  <div class="feuille" id="feuille"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= RÉGLAGES ================= */
+const API = 'COLLE_ICI_L_URL_DE_L_APPLICATION_WEB_APPS_SCRIPT';
+const CFG = {
+  naissance: new Date(2026, 11, 10, 10, 24),
+  priseParJour: 30,          // g/jour pour estimer le poids entre deux pesées
+  parents: ['Gaby', 'Liza'],
+  ecartMin: 150, ecartIdealMin: 210, ecartIdealMax: 240, ecartMax: 270,   // minutes : 2h30, 3h30, 4h, 4h30
+  joursAvantObjectif: 6,
+  brezza: {60: 65, 90: 100, 120: 135, 150: 165, 180: 195, 210: 230, 240: 260}
+};
+/* ============================================ */
+
+const TYPES = {
+  'Biberon': {ic: '🍼', nom: 'Biberon', fin: true},
+  'Couche':  {ic: '🧻', nom: 'Couche'},
+  'Dodo':    {ic: '💤', nom: 'Dodo', fin: true},
+  'Régurg':  {ic: '🤮', nom: 'Régurgitation'},
+  'Pleurs':  {ic: '😢', nom: 'Pleurs', fin: true},
+  'Soins':   {ic: '🩺', nom: 'Soins'},
+  'Santé':   {ic: '🌡️', nom: 'Santé'},
+  'Pesée':   {ic: '⚖️', nom: 'Pesée'},
+  'Note':    {ic: '📝', nom: 'Note'}
+};
+const CHAMPS = {
+  'Biberon': [
+    {k: 'brezza', t: 'brezza'},
+    {k: 'rots', t: 'seg', l: 'Rots', o: ['0', '1', '2', '3+']},
+    {k: 'regurg', t: 'seg', l: 'Régurgitation', o: ['aucune', 'petite', 'moyenne', 'grande'], def: 'aucune'},
+    {k: 'puces', t: 'puces', l: 'Précisions', o: ['hoquet', 'rot au milieu', 'gardée droite', "s'endort au bib", 'stimulée', 'pause body/change', 'bu vite', 'bu lentement', 'Hépar 30 ml', 'tétine débit 1', 'tétine débit 2', 'donné par maman', 'donné par papa']}
+  ],
+  'Couche': [
+    {k: 'pipi', t: 'seg', l: 'Pipi', o: ['0', '1', '2', '3+'], def: '1'},
+    {k: 'caca', t: 'seg', l: 'Caca', o: ['non', 'traces', 'petit', 'moyen', 'gros'], def: 'non'},
+    {k: 'couleur', t: 'seg1', l: 'Couleur', o: ['jaune', 'vert-jaune', 'vert', 'marron', 'noir'], si: d => d.caca && d.caca !== 'non'},
+    {k: 'texture', t: 'seg1', l: 'Texture', o: ['liquide', 'mou', 'grumeleux', 'moulé', 'dur'], si: d => d.caca && d.caca !== 'non'},
+    {k: 'puces', t: 'puces', l: 'Précisions', o: ['débordement', 'change body', 'change grenouillère', 'crème', 'rougeurs', 'pets', 'massage + pédalage', 'tigre sur la branche', 'pleurs au change']}
+  ],
+  'Dodo': [
+    {k: 'lieu', t: 'seg1', l: 'Où', o: ['cododo', 'bras', 'canapé', 'poussette', 'transat']},
+    {k: 'endort', t: 'seg1', l: 'Endormissement', o: ['facile', 'difficile']},
+    {k: 'puces', t: 'puces', l: 'Précisions', o: ['réveil', 'agitée', 'ralouille', 'pleurs', 'micro-réveils', 'sucette', 'bruit blanc', 'veilleuse', 'gigoteuse', 'emmaillotée', 'main sur le torse', 'tête à droite', 'tête à gauche']}
+  ],
+  'Régurg': [
+    {k: 'taille', t: 'seg', l: 'Taille', o: ['petite', 'moyenne', 'grande'], def: 'petite'},
+    {k: 'puces', t: 'puces', l: 'Précisions', o: ['après le bib', 'en l’allongeant', 'pendant le change', 'lait caillé', 'par le nez', 'hoquet', 'change de tenue']}
+  ],
+  'Pleurs': [
+    {k: 'intensite', t: 'seg', l: 'Intensité', o: ['petits', 'moyens', 'gros'], def: 'moyens'},
+    {k: 'cause', t: 'seg1', l: 'Cause supposée', o: ['faim', 'gaz', 'fatigue', 'couche', '?']},
+    {k: 'puces', t: 'puces', l: 'Calmée par', o: ['bras', 'sucette', 'bercer', 'tigre', 'peau à peau', 'main sur le torse', 'bruit blanc', 'biberon', 'massage', 'rien']}
+  ],
+  'Soins': [
+    {k: 'puces', t: 'puces', l: 'Soins faits', o: ['Vitamine D', 'Nombril', 'Yeux', 'Nez', 'Visage', 'Mains', 'Oreilles', 'Bain', 'Crème siège', 'Sérum phy', 'Ongles', 'Massage']}
+  ],
+  'Santé': [
+    {k: 'temp', t: 'num', l: 'Température (°C)', step: '0.1'},
+    {k: 'puces', t: 'puces', l: 'Symptômes / traitements', o: ['hoquet', 'morve', 'toux', 'éternuements', 'caca d’œil', 'rougeurs', 'boutons', 'pertes blanches', 'yeux collés', 'Hépar 30 ml', 'médicament']}
+  ],
+  'Pesée': [
+    {k: 'poids', t: 'num', l: 'Poids (g)', step: '1'},
+    {k: 'taille', t: 'num', l: 'Taille (cm)', step: '0.5'},
+    {k: 'lieu', t: 'seg1', l: 'Où', o: ['maison', 'sage-femme', 'pédiatre', 'PMI', 'maternité']}
+  ],
+  'Note': [
+    {k: 'puces', t: 'puces', l: 'Thème', o: ['balade', 'visite sage-femme', 'visite pédiatre', 'sourires', 'éveil', 'peau à peau', 'temps sur le ventre', 'famille', 'sortie']}
+  ]
+};
+const REG_TXT = {petite: 'petite', moyenne: 'moyenne', grande: 'grande'};
+
+let E = [], PLAN = null;
+let jourVu = isoJour(new Date());
+let ongletActif = 'jour', metrique = 'ml';
+let F = null;   // formulaire ouvert
+
+/* ---------- utilitaires ---------- */
+function pad(n){ return ('0' + n).slice(-2); }
+function isoJour(d){ return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function hhmm(d){ return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+function hFr(d){ return d.getHours() + 'h' + pad(d.getMinutes()); }
+function versDate(date, heure){ const [y, m, j] = date.split('-').map(Number); const [h, mi] = (heure || '00:00').split(':').map(Number); return new Date(y, m - 1, j, h, mi); }
+function dt(e){ return versDate(e.date, e.heure); }
+function dtFin(e){ if (!e.fin) return null; let f = versDate(e.date, e.fin); if (f < dt(e)) f = new Date(f.getTime() + 86400000); return f; }
+function parDate(a, b){ return dt(a) - dt(b); }
+function debutJour(iso){ return versDate(iso, '00:00'); }
+function decaler(iso, n){ const d = debutJour(iso); d.setDate(d.getDate() + n); return isoJour(d); }
+function numJour(iso){ return Math.round((debutJour(iso) - debutJour(isoJour(CFG.naissance))) / 86400000); }
+function duree(min){ min = Math.round(min); if (min < 60) return min + ' min'; return Math.floor(min / 60) + 'h' + pad(min % 60); }
+function rond5(x){ return Math.round(x / 5) * 5; }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c])); }
+function jourLong(iso){ const t = debutJour(iso).toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'}); return t.charAt(0).toUpperCase() + t.slice(1); }
+function jourCourt(iso){ return debutJour(iso).toLocaleDateString('fr-FR', {weekday: 'short', day: '2-digit', month: '2-digit'}); }
+function minutes(a, b){ return (b - a) / 60000; }
+function ajouterMin(d, m){ return new Date(d.getTime() + m * 60000); }
+function estNuit(d){ const h = (d || new Date()).getHours(); return h >= 21 || h < 7; }
+function lsGet(k, def){ try { const v = localStorage.getItem(k); return v === null ? def : v; } catch (e) { return def; } }
+function lsSet(k, v){ try { localStorage.setItem(k, v); } catch (e) {} }
+
+/* ---------- calculs ---------- */
+function nbRegurg(e){ return (e.type === 'Biberon' || e.type === 'Régurg') && e.regurg ? 1 : 0; }
+function stats(){
+  const J = {};
+  const get = k => J[k] || (J[k] = {iso: k, ml: 0, bibs: 0, pipi: 0, caca: 0, regurg: 0, ecarts: [], poids: null, sommeil: 0, pleurs: 0});
+  const bibs = E.filter(e => e.type === 'Biberon').sort(parDate);
+  bibs.forEach((b, i) => { const j = get(b.date); j.ml += b.ml; j.bibs++; if (i > 0) j.ecarts.push(minutes(dt(bibs[i - 1]), dt(b))); });
+  E.forEach(e => {
+    const j = get(e.date);
+    if (e.type === 'Couche'){ j.pipi += e.pipi; j.caca += e.caca; }
+    if (e.type === 'Pesée' && e.poids > 0) j.poids = e.poids;
+    if (e.type === 'Pleurs') j.pleurs++;
+    if (e.type === 'Dodo' && e.fin) j.sommeil += minutes(dt(e), dtFin(e));
+    j.regurg += nbRegurg(e);
+  });
+  Object.values(J).forEach(j => {
+    j.moy = j.bibs ? Math.round(j.ml / j.bibs) : 0;
+    j.ecart = j.ecarts.length ? j.ecarts.reduce((a, b) => a + b, 0) / j.ecarts.length : null;
+  });
+  return J;
+}
+function pesees(){ return E.filter(e => e.type === 'Pesée' && e.poids > 0).sort(parDate); }
+function poidsA(moment){
+  const p = pesees().filter(e => dt(e) <= moment).pop();
+  return p ? p.poids + CFG.priseParJour * (moment - dt(p)) / 86400000 : null;
+}
+function poidsJour(iso, j){
+  if (j && j.poids) return {v: j.poids, est: false};
+  const p = pesees().pop();
+  if (!p || iso <= p.date) return null;
+  return {v: rond5(poidsA(debutJour(decaler(iso, 1)))), est: true};
+}
+function objectif(iso){
+  if (numJour(iso) < CFG.joursAvantObjectif) return null;
+  const w = poidsA(debutJour(iso));
+  return w ? {min: rond5(w / 10 + 200), max: rond5(w / 10 + 250)} : null;
+}
+function dernier(f){ return E.filter(f).sort(parDate).pop() || null; }
+function planValide(){
+  const b = dernier(e => e.type === 'Biberon');
+  if (!PLAN || !PLAN.date || !PLAN.heure) return null;
+  const p = versDate(PLAN.date, PLAN.heure);
+  if (b && p <= dt(b)) return null;
+  return p;
+}
+
+/* ---------- rendu ---------- */
+function rendre(){
+  const now = new Date();
+  document.body.classList.toggle('nuit', estNuit(now));
+  const S = stats();
+  rendreAge(now);
+  rendreProchain(now);
+  rendreEtats(now, S);
+  rendreConseils(now, S);
+  rendreJour(S);
+  rendreEvol(S);
+}
+
+function rendreAge(now){
+  const j = numJour(isoJour(now)), sem = Math.floor(j / 7), r = j % 7;
+  const age = sem ? sem + ' sem.' + (r ? ' ' + r + ' j' : '') : j + ' j';
+  const p = pesees().pop();
+  const pj = poidsJour(isoJour(now), stats()[isoJour(now)]);
+  const poids = pj ? (pj.est ? '≈ ' : '') + pj.v + ' g' : '';
+  document.getElementById('age').innerHTML = '<b>J' + j + '</b> · ' + age + (poids ? '<br>⚖️ ' + poids : '');
+}
+
+function rendreProchain(now){
+  const el = document.getElementById('prochain');
+  const b = dernier(e => e.type === 'Biberon');
+  if (!b) { el.innerHTML = '<div class="grand">Aucun biberon noté</div>'; return; }
+  const t = dt(b), ec = minutes(t, now), p = planValide();
+  const pct = m => Math.max(0, Math.min(100, m / CFG.ecartMax * 100));
+  let grand, petit;
+  if (p) {
+    const reste = minutes(now, p);
+    grand = 'Prévu à ' + hFr(p);
+    petit = (reste >= 0 ? 'dans ' + duree(reste) : 'depuis ' + duree(-reste)) + (PLAN.par ? ' · fixé par ' + esc(PLAN.par) : '');
+  } else if (ec < CFG.ecartMin) { grand = 'Trop tôt pour un biberon'; petit = 'Possible dès ' + hFr(ajouterMin(t, CFG.ecartMin)) + ' · idéal ' + hFr(ajouterMin(t, CFG.ecartIdealMin)) + '-' + hFr(ajouterMin(t, CFG.ecartIdealMax)); }
+  else if (ec < CFG.ecartIdealMin) { grand = 'Possible si elle réclame'; petit = 'Idéal ' + hFr(ajouterMin(t, CFG.ecartIdealMin)) + '-' + hFr(ajouterMin(t, CFG.ecartIdealMax)); }
+  else if (ec <= CFG.ecartIdealMax) { grand = "C'est le bon moment 🍼"; petit = 'Au plus tard ' + hFr(ajouterMin(t, CFG.ecartMax)); }
+  else if (ec <= CFG.ecartMax) { grand = "Bientôt l'heure max"; petit = 'Au plus tard ' + hFr(ajouterMin(t, CFG.ecartMax)); }
+  else { grand = 'Plus de 4h30 depuis le dernier'; petit = estNuit(now) ? 'La nuit, souple si elle dort bien' : 'Proposez-lui le biberon'; }
+  el.innerHTML =
+    '<div class="petit">Dernier biberon ' + hFr(t) + ' · ' + b.ml + ' ml · il y a ' + duree(ec) + '</div>' +
+    '<div class="ligne"><div><div class="grand">' + grand + '</div><div class="petit">' + petit + '</div></div>' +
+    '<button class="modif" onclick="ouvrirPlan()">✏️ ' + (p ? 'Modifier' : 'Prévoir') + '</button></div>' +
+    '<div class="barre"><div class="zone" style="left:' + pct(CFG.ecartIdealMin) + '%;width:' + (pct(CFG.ecartIdealMax) - pct(CFG.ecartIdealMin)) + '%"></div>' +
+    '<div class="curseur" style="width:' + pct(ec) + '%"></div>' + (p ? '<div class="plan" style="left:' + pct(minutes(t, p)) + '%"></div>' : '') + '</div>' +
+    '<div class="reperes"><span>' + hFr(t) + '</span><span>' + hFr(ajouterMin(t, CFG.ecartMin)) + '</span><span>' + hFr(ajouterMin(t, CFG.ecartIdealMin)) + '-' + hFr(ajouterMin(t, CFG.ecartIdealMax)) + '</span><span>' + hFr(ajouterMin(t, CFG.ecartMax)) + '</span></div>';
+}
+
+function rendreEtats(now, S){
+  const auj = isoJour(now), x = [];
+  const vitD = E.some(e => e.date === auj && e.type === 'Soins' && ((e.data.puces || []).indexOf('Vitamine D') >= 0 || /vitamine d/i.test(e.detail)));
+  x.push(vitD ? ['ok', '💊 Vitamine D ✓'] : ['att', '💊 Vitamine D à faire']);
+  const c = dernier(e => e.type === 'Couche' && e.caca > 0);
+  if (c) { const h = minutes(dt(c), now) / 60; x.push([h >= 24 ? 'att' : '', '💩 il y a ' + duree(h * 60)]); }
+  const pp = dernier(e => e.type === 'Couche' && e.pipi > 0);
+  if (pp) x.push(['', '💧 il y a ' + duree(minutes(dt(pp), now))]);
+  const d = dernier(e => e.type === 'Dodo');
+  if (d) x.push(['', '💤 ' + hFr(dt(d)) + (d.fin ? '-' + d.fin.replace(':', 'h') : '')]);
+  document.getElementById('etats').innerHTML = x.map(v => '<span class="etat ' + v[0] + '">' + v[1] + '</span>').join('');
+}
+
+function rendreConseils(now, S){
+  const c = [], auj = isoJour(now), j = S[auj], o = objectif(auj);
+  const cc = dernier(e => e.type === 'Couche' && e.caca > 0);
+  if (cc) {
+    const h = minutes(dt(cc), now) / 60;
+    if (h >= 48) c.push(['alerte', '💩', 'Pas de caca depuis ' + Math.floor(h) + 'h : si toujours rien, ou ventre dur ou gonflé, appeler un médecin.']);
+    else if (h >= 24) c.push(['', '💩', 'Pas de caca depuis ' + Math.floor(h) + 'h : massage du ventre + pédalage, Hépar 30 ml dans un biberon si besoin.']);
+  }
+  if (o && j && j.ml > o.max) c.push(['', '🍼', 'Déjà ' + j.ml + ' ml (objectif ' + o.min + '-' + o.max + ') : pas besoin de finir les biberons.']);
+  if (j && j.regurg >= 3) c.push(['', '🤮', j.regurg + ' régurgitations aujourd’hui : rot au milieu du bib et 20-30 min bien droite après.']);
+  if (j && now.getHours() >= 18 && j.pipi < 5) c.push(['alerte', '💧', 'Seulement ' + j.pipi + ' pipi(s) aujourd’hui : à surveiller.']);
+  document.getElementById('conseils').innerHTML = c.map(x => '<div class="conseil ' + x[0] + '"><span>' + x[1] + '</span><span>' + esc(x[2]) + '</span></div>').join('');
+}
+
+function rendreJour(S){
+  const auj = isoJour(new Date());
+  document.getElementById('actions').innerHTML = Object.keys(TYPES).map(t => '<button class="c-' + t + '" onclick="ouvrir(\'' + t + '\')"><span>' + TYPES[t].ic + '</span>' + (t === 'Régurg' ? 'Régurg' : TYPES[t].nom) + '</button>').join('');
+  document.getElementById('titre-jour').innerHTML = '<b>' + (jourVu === auj ? "Aujourd'hui" : jourLong(jourVu)) + '</b><small>J' + numJour(jourVu) + (jourVu === auj ? ' · ' + jourLong(jourVu) : '') + '</small>';
+  document.getElementById('btn-suivant').style.visibility = jourVu >= auj ? 'hidden' : 'visible';
+  const j = S[jourVu] || {ml: 0, bibs: 0, moy: 0, ecart: null, pipi: 0, caca: 0, regurg: 0, sommeil: 0, pleurs: 0};
+  const pw = poidsJour(jourVu, j), o = objectif(jourVu);
+  let h = '<div class="tuiles">' +
+    tuile(j.ml, 'ml') + tuile(j.bibs, 'bibs') + tuile(j.moy || '—', 'ml / bib') + tuile(j.ecart ? duree(j.ecart) : '—', 'écart moy.') +
+    tuile(j.pipi, '💧 pipis') + tuile(j.caca, '💩 cacas') + tuile(j.regurg, '🤮 régurg') +
+    tuile(pw ? (pw.est ? '≈' : '') + pw.v : '—', pw && !pw.est ? '⚖️ pesée' : '⚖️ g estimé') + '</div>';
+  if (o) {
+    const max = Math.max(o.max * 1.3, j.ml);
+    h += '<div class="objectif"><div class="l1"><span>🎯 Objectif ' + o.min + '-' + o.max + ' ml</span><span>' + (j.ml < o.min ? 'encore ' + (o.min - j.ml) + ' ml' : j.ml <= o.max ? 'dans l’objectif ✓' : '+' + (j.ml - o.max) + ' ml') + '</span></div>' +
+      '<div class="jauge"><div class="rempli" style="width:' + (j.ml / max * 100) + '%"></div><div class="cible" style="left:' + (o.min / max * 100) + '%;width:' + ((o.max - o.min) / max * 100) + '%"></div></div></div>';
+  }
+  document.getElementById('resume').innerHTML = h;
+  const items = E.filter(e => e.date === jourVu).sort((a, b) => parDate(b, a));
+  document.getElementById('fil').innerHTML = items.length ? items.map(ligneFil).join('') : '<li class="vide">Rien de noté pour ce jour</li>';
+}
+function tuile(v, l){ return '<div class="tuile"><div class="v">' + v + '</div><div class="l">' + l + '</div></div>'; }
+
+function titreEntree(e){
+  const d = e.data || {};
+  const plage = e.fin ? ' · ' + e.heure.replace(':', 'h') + '→' + e.fin.replace(':', 'h') + ' (' + duree(minutes(dt(e), dtFin(e))) + ')' : '';
+  switch (e.type) {
+    case 'Biberon': return e.ml + ' ml' + plage;
+    case 'Couche': {
+      const p = e.pipi === 0 ? '' : e.pipi === 1 ? 'pipi' : e.pipi === 2 ? 'double pipi' : e.pipi + ' pipis';
+      const tailles = ['petit', 'moyen', 'gros'];
+      const c = d.caca === 'traces' ? 'traces de caca' : tailles.indexOf(d.caca) >= 0 ? d.caca + ' caca' : (e.caca ? 'caca' : '');
+      return [p, c].filter(Boolean).join(' + ') || 'couche propre';
+    }
+    case 'Dodo': return 'Dodo' + plage;
+    case 'Régurg': return 'Régurgitation ' + (e.regurg || d.taille || '');
+    case 'Pleurs': return 'Pleurs' + (d.intensite ? ' ' + d.intensite : '') + plage;
+    case 'Soins': return (d.puces && d.puces.length) ? d.puces.join(', ') : 'Soins';
+    case 'Santé': return d.temp ? d.temp + ' °C' : 'Santé';
+    case 'Pesée': return (e.poids ? e.poids + ' g' : 'Pesée') + (d.taille ? ' · ' + d.taille + ' cm' : '');
+    default: return '';
+  }
+}
+function sousTitre(e){
+  const d = e.data || {}, p = [];
+  if (e.type === 'Biberon') {
+    if (d.reglage) p.push('réglage ' + d.reglage + (d.reste ? ', reste ' + d.reste + ' ml' : ''));
+    if (d.rots != null && d.rots !== '') p.push(d.rots + ' rot' + (d.rots === '0' || d.rots === '1' || d.rots === 0 || d.rots === 1 ? '' : 's'));
+    if (e.regurg) p.push('régurg ' + e.regurg);
+  }
+  if (e.type === 'Couche') { if (d.couleur) p.push(d.couleur); if (d.texture) p.push(d.texture); }
+  if (e.type === 'Dodo') { if (d.lieu) p.push(d.lieu); if (d.endort) p.push('endormissement ' + d.endort); }
+  if (e.type === 'Pleurs' && d.cause) p.push('cause : ' + d.cause);
+  if (e.type === 'Pesée' && d.lieu) p.push(d.lieu);
+  if (d.puces && e.type !== 'Soins') p.push(d.puces.join(', '));
+  if (d.com) p.push(d.com); else if (e.detail && !Object.keys(d).length) p.push(e.detail);
+  return p.join(' · ');
+}
+function ligneFil(e){
+  const t = titreEntree(e), s = sousTitre(e);
+  const par = e.par && e.par !== 'Historique' ? '<span class="par">' + esc(e.par) + '</span>' : '';
+  return '<li class="' + (String(e.id).indexOf('tmp') === 0 ? 'tmp' : '') + '" onclick="editer(\'' + e.id + '\')"><span class="h">' + e.heure.replace(':', 'h') + '</span><span class="ic">' + (TYPES[e.type] ? TYPES[e.type].ic : '•') + '</span><span class="c">' +
+    (t ? '<b>' + esc(t) + '</b>' + (s ? '<small>' + esc(s) + '</small>' : '') : '<b style="font-weight:600">' + esc(s) + '</b>') + '</span>' + par + '</li>';
+}
+
+/* ---------- évolution ---------- */
+const METRIQUES = [
+  ['ml', '🍼 ml', j => j.ml], ['bibs', 'Bibs', j => j.bibs], ['moy', 'ml/bib', j => j.moy],
+  ['ecart', '⏱ Écart', j => j.ecart ? Math.round(j.ecart) : 0], ['pipi', '💧 Pipis', j => j.pipi], ['caca', '💩 Cacas', j => j.caca],
+  ['regurg', '🤮 Régurg', j => j.regurg], ['poids', '⚖️ Poids', null], ['sommeil', '💤 Dodo', j => Math.round(j.sommeil)]
+];
+function rendreEvol(S){
+  const jours = Object.keys(S).sort(), auj = isoJour(new Date());
+  document.getElementById('metriques').innerHTML = METRIQUES.map(m => '<button class="puce' + (m[0] === metrique ? ' on' : '') + '" onclick="metrique=\'' + m[0] + '\';rendre()">' + m[1] + '</button>').join('');
+  const derniers = jours.slice(-21);
+  const val = k => {
+    if (metrique === 'poids') { const p = poidsJour(k, S[k]); return p ? p.v : 0; }
+    return METRIQUES.find(m => m[0] === metrique)[2](S[k]);
+  };
+  const vals = derniers.map(val);
+  const ref = metrique === 'poids' ? Math.min(...vals.filter(Boolean)) * 0.97 : 0;
+  let maxV = Math.max(1, ...vals);
+  let bande = '';
+  if (metrique === 'ml') {
+    const o = objectif(auj) || derniers.map(objectif).filter(Boolean).pop();
+    if (o) { maxV = Math.max(maxV, o.max) * 1.1; bande = '<div class="bande" style="bottom:' + (o.min / maxV * 100) + '%;height:' + ((o.max - o.min) / maxV * 100) + '%"></div>'; }
+  } else maxV *= 1.1;
+  const fmt = v => metrique === 'ecart' || metrique === 'sommeil' ? (v ? duree(v) : '') : (v || '');
+  document.getElementById('graph').innerHTML = bande + derniers.map((k, i) => {
+    const v = vals[i], hpct = metrique === 'poids' ? (v ? (v - ref) / (maxV - ref) * 100 : 0) : v / maxV * 100;
+    return '<div class="b' + (k === auj ? ' auj' : '') + '" style="height:' + Math.max(0, hpct) + '%"><i>' + fmt(v) + '</i></div>';
+  }).join('');
+  document.getElementById('graph-x').innerHTML = derniers.map(k => '<span>' + k.slice(8) + '</span>').join('');
+  let t = '<table><tr><th>Jour</th><th>🍼 ml</th><th>bibs</th><th>ml/bib</th><th>⏱</th><th>💧</th><th>💩</th><th>🤮</th><th>🎯</th><th>⚖️</th></tr>';
+  jours.slice().reverse().forEach(k => {
+    const j = S[k], o = objectif(k), p = poidsJour(k, j);
+    t += '<tr class="clic" onclick="allerJour(\'' + k + '\')"><td>' + jourCourt(k) + ' <small style="color:var(--doux)">J' + numJour(k) + '</small></td><td><b>' + j.ml + '</b></td><td>' + j.bibs + '</td><td>' + j.moy + '</td><td>' + (j.ecart ? duree(j.ecart) : '—') + '</td><td>' + j.pipi + '</td><td>' + j.caca + '</td><td>' + j.regurg + '</td><td>' + (o ? o.min + '-' + o.max : '—') + '</td><td>' + (p ? (p.est ? '≈' : '') + p.v : '—') + '</td></tr>';
+  });
+  document.getElementById('tableau').innerHTML = t + '</table>';
+}
+
+function onglet(n){
+  ongletActif = n;
+  document.getElementById('vue-jour').classList.toggle('cache', n !== 'jour');
+  document.getElementById('vue-evol').classList.toggle('cache', n !== 'evol');
+  document.getElementById('o-jour').classList.toggle('actif', n === 'jour');
+  document.getElementById('o-evol').classList.toggle('actif', n === 'evol');
+  window.scrollTo(0, 0);
+}
+function changerJour(n){ const auj = isoJour(new Date()), x = decaler(jourVu, n); if (x > auj) return; jourVu = x; rendre(); }
+function allerJour(k){ jourVu = k; onglet('jour'); rendre(); }
+
+/* ---------- formulaire ---------- */
+function ouvrir(type, entree){
+  const now = new Date();
+  const d = entree ? JSON.parse(JSON.stringify(entree.data || {})) : {};
+  F = {
+    id: entree ? entree.id : null, type: type,
+    date: entree ? entree.date : isoJour(now), heure: entree ? entree.heure : hhmm(now), fin: entree ? (entree.fin || '') : '',
+    d: d, par: entree ? (entree.par === 'Historique' ? '' : entree.par) : lsGet('maya_par', '')
+  };
+  CHAMPS[type].forEach(c => { if (c.def && d[c.k] == null) d[c.k] = c.def; });
+  if (type === 'Biberon') {
+    if (entree) { F.bu = entree.ml; F.reglage = d.reglage ? Number(d.reglage) : null; F.reste = d.reste ? Number(d.reste) : 0; if (entree.regurg) d.regurg = entree.regurg; }
+    else { F.reglage = Number(lsGet('maya_reglage', 120)); F.reste = 0; F.bu = CFG.brezza[F.reglage]; }
+  }
+  if (type === 'Couche' && entree) {
+    if (d.pipi == null || d.pipi === '') d.pipi = entree.pipi >= 3 ? '3+' : String(entree.pipi);
+    else d.pipi = String(d.pipi);
+    if (!d.caca || d.caca === 'oui') d.caca = entree.caca ? 'petit' : 'non';
+  }
+  if (type === 'Régurg' && entree && entree.regurg) d.taille = entree.regurg;
+  if (type === 'Pesée' && entree && entree.poids) d.poids = entree.poids;
+  dessiner();
+  document.getElementById('voile').classList.add('ouvert');
+}
+function editer(id){ const e = E.find(x => String(x.id) === String(id)); if (e) ouvrir(e.type, e); }
+function fermer(){ document.getElementById('voile').classList.remove('ouvert'); F = null; rendre(); }
+
+function dessiner(){
+  const T = TYPES[F.type], d = F.d;
+  let h = '<h2>' + T.ic + ' ' + (F.id ? 'Modifier · ' : '') + T.nom + '<button onclick="fermer()" aria-label="Fermer">✕</button></h2>';
+  h += '<div class="champ"><div class="deux"><div><label class="lab">' + (T.fin ? 'Début' : 'Heure') + '</label><input type="time" value="' + F.heure + '" onchange="F.heure=this.value"></div>' +
+       '<div><label class="lab">Jour</label><input type="date" value="' + F.date + '" onchange="F.date=this.value"></div></div>' +
+       '<div class="mini"><button onclick="decalerDebut(0)">maintenant</button><button onclick="decalerDebut(-5)">−5 min</button><button onclick="decalerDebut(-10)">−10</button><button onclick="decalerDebut(-15)">−15</button><button onclick="decalerDebut(-30)">−30</button></div></div>';
+  if (T.fin) h += '<div class="champ"><label>Fin</label><input type="time" value="' + F.fin + '" onchange="F.fin=this.value">' +
+       '<div class="mini"><button onclick="fixerFin(0)">maintenant</button><button onclick="fixerFin(10)">début +10</button><button onclick="fixerFin(15)">+15</button><button onclick="fixerFin(20)">+20</button><button onclick="fixerFin(30)">+30</button><button onclick="F.fin=\'\';dessiner()">effacer</button></div></div>';
+  CHAMPS[F.type].forEach((c, ci) => {
+    if (c.si && !c.si(d)) return;
+    if (c.t === 'brezza') h += champBrezza();
+    else if (c.t === 'seg' || c.t === 'seg1') h += '<div class="champ"><label>' + c.l + '</label><div class="segment">' + c.o.map((o, oi) => '<button class="' + (String(d[c.k]) === o ? 'on' : '') + '" onclick="choisir(' + ci + ',' + oi + ')">' + esc(o) + '</button>').join('') + '</div></div>';
+    else if (c.t === 'puces') h += '<div class="champ"><label>' + c.l + '</label><div class="puces">' + c.o.map((o, oi) => '<button class="puce' + ((d.puces || []).indexOf(o) >= 0 ? ' on' : '') + '" onclick="basculer(' + ci + ',' + oi + ')">' + esc(o) + '</button>').join('') + '</div></div>';
+    else if (c.t === 'num') h += '<div class="champ"><label>' + c.l + '</label><input type="number" inputmode="decimal" step="' + c.step + '" value="' + esc(d[c.k] == null ? '' : d[c.k]) + '" onchange="F.d.' + c.k + '=this.value"></div>';
+  });
+  h += '<div class="champ"><label>Commentaire</label><textarea oninput="F.d.com=this.value" placeholder="Ex : a bu tranquillement">' + esc(d.com || '') + '</textarea></div>';
+  h += '<div class="champ"><label>Noté par</label><div class="segment">' + CFG.parents.map(p => '<button class="' + (F.par === p ? 'on' : '') + '" onclick="F.par=\'' + p + '\';dessiner()">' + p + '</button>').join('') + '</div></div>';
+  h += '<div class="boutons">' + (F.id ? '<button class="btn danger" onclick="supprimer()">Supprimer</button>' : '<button class="btn second" onclick="fermer()">Annuler</button>') + '<button class="btn" onclick="enregistrer()">Enregistrer</button></div>';
+  const feuille = document.getElementById('feuille'), y = feuille.scrollTop;
+  feuille.innerHTML = h;
+  feuille.scrollTop = y;
+}
+function champBrezza(){
+  return '<div class="champ"><label>Réglage Baby Brezza</label><div class="puces">' +
+    Object.keys(CFG.brezza).map(r => '<button class="puce' + (Number(r) === F.reglage ? ' on' : '') + '" onclick="choisirReglage(' + r + ')">' + r + '</button>').join('') + '</div>' +
+    (F.reglage ? '<div class="aide">≈ ' + CFG.brezza[F.reglage] + ' ml dans le biberon</div>' : '') + '</div>' +
+    '<div class="champ"><label>Reste dans le biberon</label><div class="stepper"><button onclick="ajusterReste(-5)">−</button><input type="number" inputmode="numeric" value="' + F.reste + '" onchange="F.reste=Math.max(0,+this.value||0);calculBu();dessiner()"><button onclick="ajusterReste(5)">+</button></div></div>' +
+    '<div class="champ"><label>Elle a bu</label><div class="bu"><input type="number" inputmode="numeric" value="' + F.bu + '" onchange="F.bu=Math.max(0,+this.value||0)"><span>ml</span></div></div>';
+}
+function decalerDebut(m){ F.heure = hhmm(ajouterMin(new Date(), m)); if (m === 0 || F.date !== isoJour(new Date())) F.date = isoJour(ajouterMin(new Date(), m)); dessiner(); }
+function fixerFin(m){ F.fin = m === 0 ? hhmm(new Date()) : hhmm(ajouterMin(versDate(F.date, F.heure), m)); dessiner(); }
+function choisir(ci, oi){ const c = CHAMPS[F.type][ci], v = c.o[oi]; F.d[c.k] = (c.t === 'seg1' && F.d[c.k] === v) ? '' : v; dessiner(); }
+function basculer(ci, oi){ const v = CHAMPS[F.type][ci].o[oi]; const p = F.d.puces || (F.d.puces = []); const i = p.indexOf(v); i >= 0 ? p.splice(i, 1) : p.push(v); dessiner(); }
+function choisirReglage(r){ F.reglage = r; lsSet('maya_reglage', r); calculBu(); dessiner(); }
+function ajusterReste(x){ F.reste = Math.max(0, F.reste + x); calculBu(); dessiner(); }
+function calculBu(){ if (F.reglage) F.bu = Math.max(0, CFG.brezza[F.reglage] - F.reste); }
+
+function construireEntree(){
+  const t = F.type, d = JSON.parse(JSON.stringify(F.d));
+  Object.keys(d).forEach(k => { if (d[k] === '' || d[k] == null || (Array.isArray(d[k]) && !d[k].length)) delete d[k]; });
+  const e = {id: F.id, type: t, date: F.date, heure: F.heure, fin: TYPES[t].fin ? F.fin : '', par: F.par, data: d, ml: '', pipi: '', caca: '', poids: '', regurg: ''};
+  if (t === 'Biberon') {
+    e.ml = F.bu;
+    if (F.reglage) { d.reglage = F.reglage; if (F.reste) d.reste = F.reste; }
+    e.regurg = d.regurg && d.regurg !== 'aucune' ? d.regurg : '';
+  }
+  if (t === 'Couche') { e.pipi = d.pipi === '3+' ? 3 : Number(d.pipi || 0); e.caca = d.caca && d.caca !== 'non' ? 1 : 0; }
+  if (t === 'Régurg') e.regurg = d.taille || 'petite';
+  if (t === 'Pesée') e.poids = Number(d.poids) || '';
+  e.detail = [titreEntree(e), sousTitre(e)].filter(Boolean).join(' · ');
+  return e;
+}
+function enregistrer(){
+  if (!F.heure) { toast('Indique une heure'); return; }
+  if (F.type === 'Pesée' && !(Number(F.d.poids) > 0) && !F.d.taille) { toast('Indique un poids'); return; }
+  const e = construireEntree();
+  if (F.par) lsSet('maya_par', F.par);
+  const nouveau = !e.id;
+  let msg = nouveau ? 'Noté ✓' : 'Modifié ✓';
+  if (nouveau && e.type === 'Biberon') {
+    const t = dt(e);
+    msg = '🍼 ' + e.ml + ' ml noté · gardez Maya droite 20-30 min 🤱<br>Prochain bib idéal ' + hFr(ajouterMin(t, CFG.ecartIdealMin)) + '-' + hFr(ajouterMin(t, CFG.ecartIdealMax)) + ' (pas avant ' + hFr(ajouterMin(t, CFG.ecartMin)) + ')';
+  }
+  fermer();
+  if (nouveau) { e.id = 'tmp' + Date.now(); E.push(e); } else { E = E.map(x => x.id === e.id ? e : x); }
+  rendre();
+  toast(msg, nouveau && e.type === 'Biberon' ? 6000 : 1800);
+  envoyer(nouveau ? {action: 'ajout', entree: e} : {action: 'modif', entree: e});
+}
+function supprimer(){
+  if (!confirm('Supprimer cette entrée ?')) return;
+  const id = F.id; fermer();
+  E = E.filter(x => x.id !== id); rendre();
+  envoyer({action: 'suppr', id: id});
+}
+
+/* ---------- prochain biberon (partagé) ---------- */
+function ouvrirPlan(){
+  const b = dernier(e => e.type === 'Biberon'), p = planValide();
+  const base = b ? dt(b) : new Date();
+  const val = p ? hhmm(p) : hhmm(ajouterMin(base, CFG.ecartIdealMin));
+  F = {plan: true};
+  document.getElementById('feuille').innerHTML =
+    '<h2>⏰ Prochain biberon<button onclick="fermer()">✕</button></h2>' +
+    '<div class="champ"><label>Heure prévue</label><input type="time" id="plan-h" value="' + val + '">' +
+    (b ? '<div class="mini"><button onclick="planRel(180)">dernier +3h</button><button onclick="planRel(210)">+3h30</button><button onclick="planRel(240)">+4h</button><button onclick="planRel(270)">+4h30</button></div>' : '') + '</div>' +
+    '<div class="aide" style="margin-bottom:14px">Visible sur les deux téléphones. Disparaît dès que le biberon est noté.</div>' +
+    '<div class="boutons"><button class="btn second" onclick="effacerPlan()">Effacer</button><button class="btn" onclick="sauverPlan()">Enregistrer</button></div>';
+  document.getElementById('voile').classList.add('ouvert');
+}
+function planRel(m){ const b = dernier(e => e.type === 'Biberon'); document.getElementById('plan-h').value = hhmm(ajouterMin(dt(b), m)); }
+function sauverPlan(){
+  const h = document.getElementById('plan-h').value;
+  if (!h) return;
+  const b = dernier(e => e.type === 'Biberon');
+  let d = versDate(isoJour(new Date()), h);
+  if (b && d <= dt(b)) d = new Date(d.getTime() + 86400000);
+  PLAN = {date: isoJour(d), heure: h, par: lsGet('maya_par', '')};
+  fermer(); rendre(); toast('Prochain biberon prévu à ' + hFr(d));
+  envoyer({action: 'plan', plan: PLAN});
+}
+function effacerPlan(){ PLAN = null; fermer(); rendre(); envoyer({action: 'plan', plan: null}); }
+
+/* ---------- serveur ---------- */
+const DEMO = API.indexOf('http') !== 0;
+function pin(){ return lsGet('maya_pin', ''); }
+function montrerPin(){ document.getElementById('ecran-pin').style.display = 'flex'; setTimeout(() => document.getElementById('pin').focus(), 100); }
+function validerPin(){ const v = document.getElementById('pin').value.trim(); if (!v) return; lsSet('maya_pin', v); document.getElementById('ecran-pin').style.display = 'none'; charger(); }
+function synchro(on){ document.getElementById('synchro').style.display = on ? 'block' : 'none'; }
+function recevoir(r){
+  synchro(false);
+  if (!r || !r.ok) {
+    if (r && r.erreur === 'pin') { lsSet('maya_pin', ''); montrerPin(); toast('Code incorrect'); return; }
+    toast('⚠️ ' + (r && r.erreur ? r.erreur : 'Erreur'), 4000); charger(); return;
+  }
+  E = (r.entrees || []).map(norm); PLAN = r.plan || null;
+  lsSet('maya_cache', JSON.stringify({entrees: E, plan: PLAN}));
+  if (!F) rendre();
+}
+function norm(e){ return Object.assign({}, e, {ml: +e.ml || 0, pipi: +e.pipi || 0, caca: +e.caca || 0, poids: +e.poids || 0, fin: e.fin || '', regurg: e.regurg || '', data: e.data || {}}); }
+function charger(){
+  if (DEMO) return demo({action: 'liste'});
+  if (!pin()) { montrerPin(); return; }
+  synchro(true);
+  fetch(API + '?action=liste&pin=' + encodeURIComponent(pin())).then(r => r.json()).then(recevoir).catch(() => { synchro(false); toast('⚠️ Pas de connexion, affichage de la dernière version', 3000); });
+}
+function envoyer(corps){
+  if (DEMO) return demo(corps);
+  corps.pin = pin();
+  synchro(true);
+  fetch(API, {method: 'POST', body: JSON.stringify(corps)}).then(r => r.json()).then(recevoir).catch(() => { synchro(false); toast('⚠️ Non enregistré : vérifie la connexion et réessaie', 5000); charger(); });
+}
+// Mode démo (tant que l'URL Apps Script n'est pas collée en haut du script)
+function demo(c){
+  let s = {entrees: window.HIST_DEMO || [], plan: null};
+  try { const v = localStorage.getItem('maya_demo'); if (v) s = JSON.parse(v); } catch (e) {}
+  if (c.action === 'ajout') { c.entree.id = 'd' + Date.now(); s.entrees.push(c.entree); }
+  if (c.action === 'modif') s.entrees = s.entrees.map(x => x.id === c.entree.id ? c.entree : x);
+  if (c.action === 'suppr') s.entrees = s.entrees.filter(x => x.id !== c.id);
+  if (c.action === 'plan') s.plan = c.plan;
+  try { localStorage.setItem('maya_demo', JSON.stringify(s)); } catch (e) {}
+  setTimeout(() => recevoir({ok: true, entrees: s.entrees, plan: s.plan}), 30);
+}
+
+let toastT = null;
+function toast(m, ms){ const t = document.getElementById('toast'); t.innerHTML = m; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => t.style.display = 'none', ms || 1800); }
+
+try { const c = JSON.parse(lsGet('maya_cache', 'null')); if (c && !DEMO) { E = (c.entrees || []).map(norm); PLAN = c.plan; } } catch (e) {}
+rendre();
+charger();
+setInterval(() => { if (!F) charger(); }, 60000);
+setInterval(() => { if (!F) rendre(); }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !F) charger(); });
+</script>
+</body>
+</html>
