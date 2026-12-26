@@ -71,9 +71,9 @@
   .titre-recap b{color:var(--texte)}
 
   /* actions */
-  .actions{flex:1;min-height:210px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:8px}
-  .actions button{border:0;border-radius:18px;padding:4px 2px;font-size:13px;color:var(--texte);box-shadow:var(--ombre);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
-  .actions button span{font-size:26px;line-height:1.1}
+  .actions{flex:1;min-height:132px;max-height:250px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:7px}
+  .actions button{border:0;border-radius:16px;padding:2px;font-size:12.5px;color:var(--texte);box-shadow:var(--ombre);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+  .actions button span{font-size:23px;line-height:1.1}
   .c-Biberon{background:var(--rose-l)} .c-Couche{background:var(--peche)} .c-Dodo{background:var(--lavande)}
   .c-Régurg{background:var(--jaune)} .c-Pleurs{background:var(--ciel)} .c-Soins{background:var(--menthe)}
   .c-Santé{background:#ffe6e0} body.nuit .c-Santé{background:#4a3236} .c-Pesée{background:var(--card)} .c-Note{background:var(--card)}
@@ -161,14 +161,14 @@
 
   .toast{position:fixed;left:50%;bottom:calc(78px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--texte);color:var(--bg);padding:11px 15px;border-radius:16px;font-size:14px;width:max-content;max-width:90%;box-shadow:var(--ombre);z-index:30;display:none;text-align:center;line-height:1.45}
   .synchro{position:fixed;top:calc(6px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);font-size:12px;color:var(--doux);z-index:30;display:none;background:var(--card);padding:3px 8px;border-radius:10px;box-shadow:var(--ombre)}
-  @media (max-height:660px){
+  @media (max-height:690px){
     header h1{font-size:22px} header .age{font-size:11.5px}
     .vue{gap:7px;padding-top:calc(env(safe-area-inset-top) + 5px)}
     .prochain{padding:8px 12px} .prochain .grand{font-size:17px} .reperes{display:none} .barre{margin:6px 0 0;height:7px}
     .carte{padding:9px 11px} .tuile{padding:4px 2px} .tuile .v{font-size:14.5px} .tuiles{gap:5px}
     .objectif{margin-top:6px} .titre-recap{margin-bottom:5px}
     .etat{padding:5px 4px;font-size:12px}
-    .actions{min-height:150px;gap:6px} .actions button span{font-size:22px} .actions button{font-size:12px;border-radius:15px}
+    .actions{min-height:126px;gap:6px} .actions button span{font-size:20px} .actions button{font-size:12px;border-radius:15px}
     .onglets button span{font-size:19px}
   }
   .ecran-pin{position:fixed;inset:0;background:var(--bg);z-index:40;display:none;flex-direction:column;align-items:center;justify-content:center;padding:30px;text-align:center}
@@ -229,6 +229,7 @@
 <script>
 /* ================= RÉGLAGES ================= */
 const API = 'https://script.google.com/macros/s/AKfycbz9RcKzWevH-_rglYmxQd4vN17Lgamba3GqPVmSS81_5J67TM7QBdFzw7Uen6lfQ7If/exec';
+const CODE = '1012';   // même code que CODE_PIN dans Code.gs : plus besoin de le taper
 const CFG = {
   naissance: new Date(2026, 11, 10, 10, 24),
   priseParJour: 30,          // g/jour pour estimer le poids entre deux pesées
@@ -723,7 +724,7 @@ function effacerPlan(){ PLAN = null; fermer(); rendre(); envoyer({action: 'plan'
 
 /* ---------- serveur ---------- */
 const DEMO = window.FORCER_DEMO === true || API.indexOf('http') !== 0;
-function pin(){ return lsGet('maya_pin', ''); }
+function pin(){ return lsGet('maya_pin', '') || CODE; }
 function montrerPin(){ document.getElementById('ecran-pin').style.display = 'flex'; setTimeout(() => document.getElementById('pin').focus(), 100); }
 function validerPin(){ const v = document.getElementById('pin').value.trim(); if (!v) return; lsSet('maya_pin', v); document.getElementById('ecran-pin').style.display = 'none'; charger(); }
 function synchro(on){ document.getElementById('synchro').style.display = on ? 'block' : 'none'; }
@@ -740,7 +741,6 @@ function recevoir(r){
 function norm(e){ return Object.assign({}, e, {ml: +e.ml || 0, pipi: +e.pipi || 0, caca: +e.caca || 0, poids: +e.poids || 0, fin: e.fin || '', regurg: e.regurg || '', data: e.data || {}}); }
 function charger(){
   if (DEMO) return demo({action: 'liste'});
-  if (!pin()) { montrerPin(); return; }
   synchro(true);
   fetch(API + '?action=liste&pin=' + encodeURIComponent(pin())).then(r => r.json()).then(recevoir).catch(() => { synchro(false); toast('⚠️ Pas de connexion, affichage de la dernière version', 3000); });
 }
