@@ -312,10 +312,10 @@ const CHAMPS = {
     {k: 'puces', t: 'puces', l: 'Précisions', o: ['débordement', 'change body', 'change grenouillère', 'crème', 'rougeurs', 'pets', 'massage + pédalage', 'tigre sur la branche', 'pleurs au change']}
   ],
   'Dodo': [
-    {k: 'moment', t: 'seg', l: 'Moment', o: ['couchée', 'endormie', 'réveil']},
+    {k: 'moment', t: 'seg', l: 'Moment', o: ['couchée', 'endormie', 'éveil', 'réveil']},
     {k: 'lieu', t: 'chips1', l: 'Où', o: ['cododo', 'bras', 'canapé', 'poussette', 'transat'], si: d => d.moment !== 'réveil'},
-    {k: 'endort', t: 'seg', l: 'Endormissement', o: ['facile', 'difficile'], libre: true, si: d => d.moment !== 'réveil'},
-    {k: 'puces', t: 'puces', l: 'Précisions', o: ['calme', 'agitée', 'ralouille', 'pleurs', 'pets', 'micro-réveils', 'réveillée par nous', 'sucette', 'bruit blanc', 'veilleuse', 'gigoteuse', 'main sur le torse', 'tête à droite', 'tête à gauche']}
+    {k: 'endort', t: 'seg', l: 'Endormissement', o: ['facile', 'difficile'], libre: true, si: d => d.moment === 'couchée' || d.moment === 'endormie' || !d.moment},
+    {k: 'puces', t: 'puces', l: 'Précisions', o: ['calme', 'agitée', 'ralouille', 'pleurs', 'pets', 'n’arrive pas à dormir', 'micro-réveils', 'réveillée par nous', 'dans les bras', 'bercée', 'sucette', 'bruit blanc', 'veilleuse', 'gigoteuse', 'main sur le torse', 'tête à droite', 'tête à gauche']}
   ],
   'Régurg': [
     {k: 'taille', t: 'seg', l: 'Taille', o: ['petite', 'moyenne', 'grande'], def: 'petite'},
@@ -401,7 +401,7 @@ function stats(){
     if (e.type === 'Couche'){ j.pipi += e.pipi; j.caca += nbCaca(e); }
     if (poidsE(e) > 0) j.poids = poidsE(e);
     if (e.type === 'Pleurs') j.pleurs++;
-    if (e.type === 'Dodo' && e.fin && (e.data || {}).moment !== 'réveil') j.sommeil += minutes(dt(e), dtFin(e));
+    if (e.type === 'Dodo' && e.fin && ['réveil', 'éveil'].indexOf((e.data || {}).moment) < 0) j.sommeil += minutes(dt(e), dtFin(e));
     j.regurg += nbRegurg(e);
   });
   Object.values(J).forEach(j => {
@@ -548,7 +548,7 @@ function titreEntree(e){
       const c = d.caca === 'traces' ? 'traces de caca' : CACA_COMPTE.indexOf(d.caca) >= 0 ? d.caca + ' caca' : (e.caca ? 'caca' : '');
       return [p, c].filter(Boolean).join(' + ') || 'couche propre';
     }
-    case 'Dodo': return ({'couchée': 'Couchée', 'endormie': 'Endormie', 'réveil': 'Réveil'}[d.moment] || 'Dodo') + (d.moment === 'réveil' ? '' : plage);
+    case 'Dodo': return ({'couchée': 'Couchée', 'endormie': 'Endormie', 'éveil': 'Éveil', 'réveil': 'Réveil'}[d.moment] || 'Dodo') + (d.moment === 'réveil' ? '' : plage);
     case 'Régurg': return 'Régurgitation ' + (e.regurg || d.taille || '');
     case 'Pleurs': return 'Pleurs' + (d.intensite ? ' ' + d.intensite : '') + plage;
     case 'Soins': return (d.puces && d.puces.length) ? d.puces.join(', ') : 'Soins';
@@ -579,7 +579,7 @@ function sousTitre(e){
 function ligneFil(e){
   const t = titreEntree(e), s = sousTitre(e);
   const par = e.par && e.par !== 'Historique' ? '<span class="par">' + esc(e.par) + '</span>' : '';
-  return '<li class="' + (String(e.id).indexOf('tmp') === 0 ? 'tmp' : '') + '" onclick="editer(\'' + e.id + '\')"><span class="h">' + e.heure.replace(':', 'h') + '</span><span class="ic">' + (e.type === 'Dodo' && (e.data || {}).moment === 'réveil' ? '👀' : TYPES[e.type] ? TYPES[e.type].ic : '•') + '</span><span class="c">' +
+  return '<li class="' + (String(e.id).indexOf('tmp') === 0 ? 'tmp' : '') + '" onclick="editer(\'' + e.id + '\')"><span class="h">' + e.heure.replace(':', 'h') + '</span><span class="ic">' + (e.type === 'Dodo' && (e.data || {}).moment === 'réveil' ? '👀' : e.type === 'Dodo' && (e.data || {}).moment === 'éveil' ? '🌀' : TYPES[e.type] ? TYPES[e.type].ic : '•') + '</span><span class="c">' +
     (t ? '<b>' + esc(t) + '</b>' + (s ? '<small>' + esc(s) + '</small>' : '') : '<b style="font-weight:600">' + esc(s) + '</b>') + '</span>' + par + '</li>';
 }
 
