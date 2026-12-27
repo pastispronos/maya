@@ -123,17 +123,18 @@
   th:first-child{z-index:2}
   tr.clic{cursor:pointer}
 
-  .reg h2{margin:0 0 6px;font-size:15px}
+  .reg h2{margin:0 0 5px;font-size:14.5px}
+  .reg .carte{padding:10px 12px}
   .trio{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
   .trio.deux-c{grid-template-columns:1fr 1fr;margin-top:6px}
-  .case{background:var(--bg);border-radius:13px;padding:5px 4px 6px;text-align:center}
+  .case{background:var(--bg);border-radius:12px;padding:4px 4px 5px;text-align:center}
   .case small{display:block;font-size:11px;color:var(--doux)}
-  .case b{display:block;font-size:17px;margin:1px 0 3px}
+  .case b{display:block;font-size:16px;margin:0 0 2px}
   .case .pm{display:flex;justify-content:center;gap:8px}
-  .case .pm button{border:0;width:32px;height:28px;border-radius:10px;background:var(--rose-l);color:var(--rose-d);font-size:18px;font-weight:700;line-height:1}
-  .brezza-g{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .case .pm button{border:0;width:34px;height:25px;border-radius:10px;background:var(--rose-l);color:var(--rose-d);font-size:18px;font-weight:700;line-height:1}
+  .brezza-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
   .brezza-g label{font-size:11.5px;color:var(--doux);text-align:center}
-  .brezza-g input{text-align:center !important;padding:5px 2px !important;min-height:34px;font-size:15px;margin-top:2px}
+  .brezza-g input{text-align:center !important;padding:4px 0 !important;min-height:32px;font-size:14px;margin-top:1px}
   .onglets{flex:none;background:var(--card);box-shadow:0 -4px 16px rgba(0,0,0,.06);display:flex;padding:6px 10px calc(6px + env(safe-area-inset-bottom));z-index:5}
   .onglets button{flex:1;border:0;background:none;color:var(--doux);font-size:12.5px;padding:5px;border-radius:14px}
   .onglets button span{display:block;font-size:21px}
@@ -282,7 +283,7 @@ function lsGetBrut(k){ try { return localStorage.getItem(k); } catch (e) { retur
 const TYPES = {
   'Biberon': {ic: '🍼', nom: 'Biberon', fin: true},
   'Couche':  {ic: '🧻', nom: 'Couche'},
-  'Dodo':    {ic: '💤', nom: 'Dodo', fin: true},
+  'Dodo':    {ic: '💤', nom: 'Dodo', fin: d => d.moment !== 'réveil'},
   'Régurg':  {ic: '🤮', nom: 'Régurgitation'},
   'Pleurs':  {ic: '😢', nom: 'Pleurs', fin: true},
   'Soins':   {ic: '🩺', nom: 'Soins'},
@@ -300,7 +301,7 @@ const CHAMPS = {
     {k: 'regurg', t: 'seg', l: 'Régurgitation', o: ['aucune', 'petite', 'moyenne', 'grande'], def: 'aucune'},
     {k: 'tetine', t: 'seg', l: 'Tétine', o: ['1', '2', '3', '4'], libre: true},
     {k: 'droite', t: 'droite'},
-    {k: 'puces', t: 'puces', l: 'Précisions', o: ['hoquet', 'rot au milieu', "s'endort au bib", 'stimulée', 'pause body/change', 'bu vite', 'bu lentement', 'Hépar 30 ml', 'donné par maman', 'donné par papa']}
+    {k: 'puces', t: 'puces', l: 'Précisions', o: ['hoquet', 'pets', "s'endort au bib", 'stimulée', 'bu vite', 'bu lentement', 'Hépar 30 ml', 'donné par maman', 'donné par papa']}
   ],
   'Couche': [
     {k: 'pipi', t: 'seg', l: 'Pipi', o: ['0', '1', '2', '3+'], def: '1'},
@@ -310,9 +311,10 @@ const CHAMPS = {
     {k: 'puces', t: 'puces', l: 'Précisions', o: ['débordement', 'change body', 'change grenouillère', 'crème', 'rougeurs', 'pets', 'massage + pédalage', 'tigre sur la branche', 'pleurs au change']}
   ],
   'Dodo': [
-    {k: 'lieu', t: 'chips1', l: 'Où', o: ['cododo', 'bras', 'canapé', 'poussette', 'transat']},
-    {k: 'endort', t: 'seg', l: 'Endormissement', o: ['facile', 'difficile'], libre: true},
-    {k: 'puces', t: 'puces', l: 'Précisions', o: ['réveil', 'agitée', 'ralouille', 'pleurs', 'micro-réveils', 'sucette', 'bruit blanc', 'veilleuse', 'gigoteuse', 'emmaillotée', 'main sur le torse', 'tête à droite', 'tête à gauche']}
+    {k: 'moment', t: 'seg', l: 'Moment', o: ['couchée', 'endormie', 'réveil']},
+    {k: 'lieu', t: 'chips1', l: 'Où', o: ['cododo', 'bras', 'canapé', 'poussette', 'transat'], si: d => d.moment !== 'réveil'},
+    {k: 'endort', t: 'seg', l: 'Endormissement', o: ['facile', 'difficile'], libre: true, si: d => d.moment !== 'réveil'},
+    {k: 'puces', t: 'puces', l: 'Précisions', o: ['calme', 'agitée', 'ralouille', 'pleurs', 'pets', 'micro-réveils', 'réveillée par nous', 'sucette', 'bruit blanc', 'veilleuse', 'gigoteuse', 'main sur le torse', 'tête à droite', 'tête à gauche']}
   ],
   'Régurg': [
     {k: 'taille', t: 'seg', l: 'Taille', o: ['petite', 'moyenne', 'grande'], def: 'petite'},
@@ -372,6 +374,14 @@ function jourCourt(iso){ return debutJour(iso).toLocaleDateString('fr-FR', {week
 function minutes(a, b){ return (b - a) / 60000; }
 function ajouterMin(d, m){ return new Date(d.getTime() + m * 60000); }
 function estNuit(d){ const h = (d || new Date()).getHours(); return R.nuitDebut > R.nuitFin ? (h >= R.nuitDebut || h < R.nuitFin) : (h >= R.nuitDebut && h < R.nuitFin); }
+function theme(){ try { return Object.assign({mode: 'auto', debut: 21, fin: 7}, JSON.parse(lsGet('maya_theme', '{}'))); } catch (e) { return {mode: 'auto', debut: 21, fin: 7}; } }
+function ecranSombre(now){
+  const th = theme();
+  if (th.mode !== 'auto') return th.mode === 'sombre';
+  const h = now.getHours();
+  return th.debut > th.fin ? (h >= th.debut || h < th.fin) : (h >= th.debut && h < th.fin);
+}
+function aFin(type, d){ const f = TYPES[type].fin; return typeof f === 'function' ? f(d || {}) : !!f; }
 function regles(t){ return estNuit(ajouterMin(t, R.jour.ideal)) ? R.nuit : R.jour; }
 function hDuree(m){ return Math.floor(m / 60) + 'h' + pad(m % 60); }
 function lsGet(k, def){ try { const v = localStorage.getItem(k); return v === null ? def : v; } catch (e) { return def; } }
@@ -390,7 +400,7 @@ function stats(){
     if (e.type === 'Couche'){ j.pipi += e.pipi; j.caca += nbCaca(e); }
     if (poidsE(e) > 0) j.poids = poidsE(e);
     if (e.type === 'Pleurs') j.pleurs++;
-    if (e.type === 'Dodo' && e.fin) j.sommeil += minutes(dt(e), dtFin(e));
+    if (e.type === 'Dodo' && e.fin && (e.data || {}).moment !== 'réveil') j.sommeil += minutes(dt(e), dtFin(e));
     j.regurg += nbRegurg(e);
   });
   Object.values(J).forEach(j => {
@@ -428,7 +438,7 @@ function planValide(){
 /* ---------- rendu ---------- */
 function rendre(){
   const now = new Date();
-  document.body.classList.toggle('nuit', estNuit(now));
+  document.body.classList.toggle('nuit', ecranSombre(now));
   const S = stats(), auj = isoJour(now);
   if (jourVu > auj) jourVu = auj;
   rendreAge(now, S);
@@ -481,7 +491,7 @@ function rendreEtats(now){
   const s = dernier(e => e.date === auj && e.type === 'Soins');
   x.push(s ? ['ok', '🩺 Soins ✓ ' + hFr(dt(s)), ''] : ['att', '🩺 Soins à faire', 'ouvrir(\'Soins\')']);
   const c = dernier(e => e.type === 'Couche' && nbCaca(e) > 0);
-  if (c) { const m = minutes(dt(c), now); x.push([m >= 1440 ? 'att' : '', '💩 il y a ' + duree(m), '']); }
+  if (c) { const m = minutes(dt(c), now); x.push([m >= 2880 ? 'att' : '', '💩 il y a ' + duree(m), '']); }
   const pp = dernier(e => e.type === 'Couche' && e.pipi > 0);
   if (pp) x.push(['', '💧 il y a ' + duree(minutes(dt(pp), now)), '']);
   document.getElementById('etats').innerHTML = x.map(v => '<button class="etat ' + v[0] + '"' + (v[2] ? ' onclick="' + v[2] + '"' : '') + '>' + v[1] + '</button>').join('');
@@ -508,8 +518,8 @@ function conseils(now, S){
   const cc = dernier(e => e.type === 'Couche' && nbCaca(e) > 0);
   if (cc) {
     const h = minutes(dt(cc), now) / 60;
-    if (h >= 48) c.push(['alerte', '💩', 'Pas de caca depuis ' + Math.floor(h) + 'h : si toujours rien, ou ventre dur ou gonflé, appeler un médecin.']);
-    else if (h >= 24) c.push(['', '💩', 'Pas de caca depuis ' + Math.floor(h) + 'h : massage du ventre + pédalage, Hépar 30 ml dans un biberon si besoin.']);
+    if (h >= 72) c.push(['alerte', '💩', 'Pas de caca depuis ' + Math.floor(h) + 'h : à signaler à la sage-femme ou au médecin, plus vite si ventre dur ou gonflé, vomissements ou refus de boire.']);
+    else if (h >= 48) c.push(['', '💩', 'Pas de caca depuis ' + Math.floor(h) + 'h : massage du ventre et pédalage peuvent aider.']);
   }
   if (o && j && j.ml > o.max) c.push(['', '🍼', 'Déjà ' + j.ml + ' ml (objectif ' + o.min + '-' + o.max + ') : pas besoin de finir les biberons.']);
   if (j && j.regurg >= 3) c.push(['', '🤮', j.regurg + ' régurgitations aujourd’hui : rot au milieu du biberon et 20-30 min bien droite après.']);
@@ -537,7 +547,7 @@ function titreEntree(e){
       const c = d.caca === 'traces' ? 'traces de caca' : CACA_COMPTE.indexOf(d.caca) >= 0 ? d.caca + ' caca' : (e.caca ? 'caca' : '');
       return [p, c].filter(Boolean).join(' + ') || 'couche propre';
     }
-    case 'Dodo': return 'Dodo' + plage;
+    case 'Dodo': return ({'couchée': 'Couchée', 'endormie': 'Endormie', 'réveil': 'Réveil'}[d.moment] || 'Dodo') + (d.moment === 'réveil' ? '' : plage);
     case 'Régurg': return 'Régurgitation ' + (e.regurg || d.taille || '');
     case 'Pleurs': return 'Pleurs' + (d.intensite ? ' ' + d.intensite : '') + plage;
     case 'Soins': return (d.puces && d.puces.length) ? d.puces.join(', ') : 'Soins';
@@ -567,7 +577,7 @@ function sousTitre(e){
 function ligneFil(e){
   const t = titreEntree(e), s = sousTitre(e);
   const par = e.par && e.par !== 'Historique' ? '<span class="par">' + esc(e.par) + '</span>' : '';
-  return '<li class="' + (String(e.id).indexOf('tmp') === 0 ? 'tmp' : '') + '" onclick="editer(\'' + e.id + '\')"><span class="h">' + e.heure.replace(':', 'h') + '</span><span class="ic">' + (TYPES[e.type] ? TYPES[e.type].ic : '•') + '</span><span class="c">' +
+  return '<li class="' + (String(e.id).indexOf('tmp') === 0 ? 'tmp' : '') + '" onclick="editer(\'' + e.id + '\')"><span class="h">' + e.heure.replace(':', 'h') + '</span><span class="ic">' + (e.type === 'Dodo' && (e.data || {}).moment === 'réveil' ? '👀' : TYPES[e.type] ? TYPES[e.type].ic : '•') + '</span><span class="c">' +
     (t ? '<b>' + esc(t) + '</b>' + (s ? '<small>' + esc(s) + '</small>' : '') : '<b style="font-weight:600">' + esc(s) + '</b>') + '</span>' + par + '</li>';
 }
 
@@ -649,6 +659,7 @@ function caseR(label, chemin, txt){
 function rendreReglages(){
   const el = document.getElementById('vue-reglages');
   if (el.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
+  const th = theme();
   const bloc = (k, titre) => '<div class="carte"><h2>' + titre + '</h2><div class="trio">' +
     caseR('Minimum', k + '.min', hDuree(R[k].min)) + caseR('Idéal', k + '.ideal', hDuree(R[k].ideal)) + caseR('Maximum', k + '.max', hDuree(R[k].max)) + '</div>' +
     (k === 'nuit' ? '<div class="trio deux-c">' + caseR('Nuit à partir de', 'nuitDebut', R.nuitDebut + 'h') + caseR('Jusqu’à', 'nuitFin', R.nuitFin + 'h') + '</div>' : '') + '</div>';
@@ -656,10 +667,17 @@ function rendreReglages(){
     bloc('jour', '☀️ Écart entre biberons · journée') + bloc('nuit', '🌙 Écart entre biberons · nuit') +
     '<div class="carte"><h2>🍼 Baby Brezza · ml réels</h2><div class="brezza-g">' +
     Object.keys(R.brezza).map(k => '<label>' + k + '<input type="number" inputmode="numeric" value="' + R.brezza[k] + '" onchange="changerBrezza(' + k + ',this.value)"></label>').join('') + '</div></div>' +
-    '<div class="carte"><div class="trio deux-c" style="margin:0">' + caseR('⚖️ Prise de poids estimée', 'prise', R.prise + ' g/jour') + '</div></div>';
+    '<div class="carte"><div class="trio deux-c" style="margin:0">' + caseR('⚖️ Prise de poids estimée', 'prise', R.prise + ' g/jour') + caseR('🌗 Écran de ce téléphone', 'theme.mode', {auto: 'Auto', clair: 'Clair', sombre: 'Sombre'}[th.mode]) + '</div>' +
+    (th.mode === 'auto' ? '<div class="trio deux-c">' + caseR('Sombre à partir de', 'theme.debut', th.debut + 'h') + caseR('Jusqu’à', 'theme.fin', th.fin + 'h') + '</div>' : '') + '</div>';
 }
 function changerReglage(chemin, sens){
   const [a, b] = chemin.split('.');
+  if (a === 'theme') {   // propre à ce téléphone, pas envoyé au serveur
+    const th = theme();
+    if (b === 'mode') { const m = ['auto', 'clair', 'sombre']; th.mode = m[(m.indexOf(th.mode) + (sens > 0 ? 1 : 2)) % 3]; }
+    else th[b] = (th[b] + sens + 24) % 24;
+    lsSet('maya_theme', JSON.stringify(th)); rendre(); return;
+  }
   if (b) {
     const g = R[a]; g[b] = Math.max(60, Math.min(600, g[b] + sens * 15));
     if (b === 'min') { g.ideal = Math.max(g.ideal, g.min); g.max = Math.max(g.max, g.ideal); }
@@ -709,6 +727,11 @@ function ouvrir(type, entree){
     if (!d.caca || d.caca === 'oui') d.caca = entree.caca ? 'petit' : 'non';
   }
   if (type === 'Pleurs' && d.cause && !d.causes) { d.causes = [d.cause]; delete d.cause; }
+  if (type === 'Dodo' && !entree) {
+    const dd = dernier(e => e.type === 'Dodo');
+    const ouvert = dd && ['couchée', 'endormie'].indexOf((dd.data || {}).moment) >= 0 && !dd.fin && minutes(dt(dd), now) < 600;
+    d.moment = ouvert ? 'réveil' : 'couchée';
+  }
   if (type === 'Régurg' && entree && entree.regurg) d.taille = entree.regurg;
   if ((type === 'Pesée' || type === 'Santé') && entree && entree.poids) d.poids = entree.poids;
   dessiner();
@@ -720,7 +743,7 @@ function fermer(){ document.getElementById('voile').classList.remove('ouvert'); 
 function dessiner(){
   const T = TYPES[F.type], d = F.d;
   let h = '<div class="tete"><b>' + T.ic + ' ' + (F.id ? 'Modifier · ' : '') + T.nom + '</b><input type="date" value="' + F.date + '" onchange="F.date=this.value"><button class="x" onclick="fermer()" aria-label="Fermer">✕</button></div>';
-  if (T.fin) {
+  if (aFin(F.type, d)) {
     h += '<div class="deux champ"><div><span class="lab">Début</span><input type="time" value="' + F.heure + '" onchange="F.heure=this.value">' +
          '<div class="mini"><button onclick="decalerDebut(0)">maint.</button><button onclick="decalerDebut(-5)">−5</button><button onclick="decalerDebut(-10)">−10</button><button onclick="decalerDebut(-15)">−15</button></div></div>' +
          '<div><span class="lab">Fin</span><input type="time" value="' + F.fin + '" onchange="F.fin=this.value">' +
@@ -773,7 +796,7 @@ function calculBu(){ if (F.reglage) F.bu = Math.max(0, R.brezza[F.reglage] - F.r
 function construireEntree(){
   const t = F.type, d = JSON.parse(JSON.stringify(F.d));
   Object.keys(d).forEach(k => { if (d[k] === '' || d[k] == null || (Array.isArray(d[k]) && !d[k].length)) delete d[k]; });
-  const e = {id: F.id, type: t, date: F.date, heure: F.heure, fin: TYPES[t].fin ? F.fin : '', par: F.par, data: d, ml: '', pipi: '', caca: '', poids: '', regurg: ''};
+  const e = {id: F.id, type: t, date: F.date, heure: F.heure, fin: aFin(t, d) ? F.fin : '', par: F.par, data: d, ml: '', pipi: '', caca: '', poids: '', regurg: ''};
   if (t === 'Biberon') {
     e.ml = F.bu;
     if (F.reglage) { d.reglage = F.reglage; if (F.reste) d.reste = F.reste; }
