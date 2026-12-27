@@ -335,7 +335,7 @@ const CHAMPS = {
     {k: 'puces', t: 'puces', l: 'Précisions', o: ['débordement', 'change body', 'change grenouillère', 'crème', 'rougeurs', 'pets', 'massage + pédalage', 'tigre sur la branche', 'pleurs au change']}
   ],
   'Dodo': [
-    {k: 'moment', t: 'seg', l: 'Moment', o: ['couchée', 'endormie', 'éveil', 'réveil']},
+    {k: 'moment', t: 'seg', l: 'Moment', o: ['couchée', 'endormie', 'réveil', 'éveil']},
     {k: 'lieu', t: 'chips1', l: 'Où', o: ['cododo', 'bras', 'canapé', 'poussette', 'transat'], si: d => d.moment !== 'réveil'},
     {k: 'endort', t: 'seg', l: 'Endormissement', o: ['facile', 'difficile'], libre: true, si: d => d.moment === 'couchée' || d.moment === 'endormie' || !d.moment},
     {k: 'puces', t: 'puces', l: 'Précisions', o: ['calme', 'agitée', 'ralouille', 'pleurs', 'pets', 'n’arrive pas à dormir', 'micro-réveils', 'réveillée par nous', 'dans les bras', 'bercée', 'sucette', 'bruit blanc', 'veilleuse', 'gigoteuse', 'main sur le torse', 'tête à droite', 'tête à gauche']}
