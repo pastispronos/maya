@@ -325,13 +325,14 @@ const CHAMPS = {
     {k: 'regurg', t: 'seg', l: 'Régurgitation', o: ['aucune', 'petite', 'moyenne', 'grande'], def: 'aucune'},
     {k: 'tetine', t: 'seg', l: 'Tétine', o: ['1', '2', '3', '4'], libre: true},
     {k: 'droite', t: 'droite'},
-    {k: 'puces', t: 'puces', l: 'Précisions', o: ['hoquet', 'pets', "s'endort au bib", 'stimulée', 'bu vite', 'bu lentement', 'Hépar 30 ml', 'donné par maman', 'donné par papa']}
+    {k: 'puces', t: 'puces', l: 'Précisions', o: ['réclame encore un peu', 'réclame encore beaucoup', 'hoquet', 'pets', 'bu vite', 'Hépar 30 ml', 'donné par maman', 'donné par papa']}
   ],
   'Couche': [
     {k: 'pipi', t: 'seg', l: 'Pipi', o: ['0', '1', '2', '3+'], def: '1'},
     {k: 'caca', t: 'seg', l: 'Caca', o: ['non', 'traces', 'petit', 'moyen', 'gros'], def: 'non'},
     {k: 'couleur', t: 'chips1', l: 'Couleur', o: ['jaune', 'vert-jaune', 'vert', 'marron', 'noir'], si: d => d.caca && d.caca !== 'non'},
     {k: 'texture', t: 'chips1', l: 'Texture', o: ['liquide', 'mou', 'grumeleux', 'moulé', 'dur'], si: d => d.caca && d.caca !== 'non'},
+    {k: 'qui', t: 'chips1', l: 'Changée par', o: ['papa', 'maman']},
     {k: 'puces', t: 'puces', l: 'Précisions', o: ['débordement', 'change body', 'change grenouillère', 'crème', 'rougeurs', 'pets', 'massage + pédalage', 'tigre sur la branche', 'pleurs au change']}
   ],
   'Dodo': [
@@ -350,7 +351,8 @@ const CHAMPS = {
     {k: 'puces', t: 'puces', l: 'Calmée par', o: ['bras', 'sucette', 'bercer', 'tigre', 'peau à peau', 'main sur le torse', 'bruit blanc', 'biberon', 'massage', 'rien']}
   ],
   'Soins': [
-    {k: 'puces', t: 'puces', l: 'Soins faits', o: ['Vitamine D', 'Nombril', 'Yeux', 'Nez', 'Visage', 'Mains', 'Oreilles', 'Bain', 'Crème siège', 'Sérum phy', 'Ongles', 'Massage']}
+    {k: 'puces', t: 'puces', l: 'Soins faits', o: ['Vitamine D', 'Nombril', 'Yeux', 'Nez', 'Visage', 'Mains', 'Oreilles', 'Bain', 'Crème siège', 'Sérum phy', 'Ongles', 'Massage']},
+    {k: 'qui', t: 'chips1', l: 'Faits par', o: ['papa', 'maman']}
   ],
   'Santé': [
     {k: 'poids', t: 'num', l: 'Poids (g)', step: '1'},
@@ -493,7 +495,7 @@ function rendreProchain(now){
   if (p) {
     const reste = minutes(now, p);
     grand = 'Prévu à ' + hFr(p);
-    petit = (reste >= 0 ? 'dans ' + duree(reste) : 'depuis ' + duree(-reste)) + (PLAN.par ? ' · fixé par ' + esc(PLAN.par) : '');
+    petit = (reste >= 0 ? 'dans ' + duree(reste) : 'depuis ' + duree(-reste)) + '';
   } else if (ec < g.min) { grand = 'Prochain vers ' + H(g.ideal); petit = 'Possible dès ' + H(g.min) + ' · au plus tard ' + H(g.max); }
   else if (ec < g.ideal - 15) { grand = 'Possible si elle réclame'; petit = 'Idéal ' + H(g.ideal) + ' · au plus tard ' + H(g.max); }
   else if (ec <= g.ideal + 15) { grand = "C'est le bon moment 🍼"; petit = 'Au plus tard ' + H(g.max); }
@@ -591,7 +593,8 @@ function sousTitre(e){
     if (d.tetine) p.push('tétine ' + d.tetine);
     if (d.droiteDebut || d.droiteFin) p.push('tenue droite ' + (d.droiteDebut || '?').replace(':', 'h') + (d.droiteFin ? '→' + d.droiteFin.replace(':', 'h') + (d.droiteDebut ? ' (' + duree((versDate(e.date, d.droiteFin) - versDate(e.date, d.droiteDebut) + 86400000) % 86400000 / 60000) + ')' : '') : ''));
   }
-  if (e.type === 'Couche') { if (d.couleur) p.push(d.couleur); if (d.texture) p.push(d.texture); }
+  if (e.type === 'Couche') { if (d.couleur) p.push(d.couleur); if (d.texture) p.push(d.texture); if (d.qui) p.push('changée par ' + d.qui); }
+  if (e.type === 'Soins' && d.qui) p.push('par ' + d.qui);
   if (e.type === 'Dodo') { if (d.lieu) p.push(d.lieu); if (d.endort) p.push('endormissement ' + d.endort); }
   if (e.type === 'Pleurs') { const cs = d.causes || (d.cause ? [d.cause] : []); if (cs.length) p.push('cause : ' + cs.join(', ')); if (d.puces && d.puces.length) p.push('calmée par : ' + d.puces.join(', ')); }
   if ((e.type === 'Pesée' || e.type === 'Santé') && d.lieu) p.push(d.lieu);
@@ -601,7 +604,7 @@ function sousTitre(e){
 }
 function ligneFil(e){
   const t = titreEntree(e), s = sousTitre(e);
-  const par = e.par && e.par !== 'Historique' ? '<span class="par">' + esc(e.par) + '</span>' : '';
+  const par = '';
   return '<li class="' + (String(e.id).indexOf('tmp') === 0 ? 'tmp' : '') + '" onclick="editer(\'' + e.id + '\')"><span class="h">' + e.heure.replace(':', 'h') + '</span><span class="ic">' + (e.type === 'Dodo' && (e.data || {}).moment === 'réveil' ? '👀' : e.type === 'Dodo' && (e.data || {}).moment === 'éveil' ? '🌀' : TYPES[e.type] ? TYPES[e.type].ic : '•') + '</span><span class="c">' +
     (t ? '<b>' + esc(t) + '</b>' + (s ? '<small>' + esc(s) + '</small>' : '') : '<b style="font-weight:600">' + esc(s) + '</b>') + '</span>' + par + '</li>';
 }
@@ -846,7 +849,7 @@ function dessiner(){
     if (c.si && !c.si(d)) return;
     if (c.t === 'brezza') h += champBrezza();
     else if (c.t === 'droite') h += '<div class="champ"><div class="ligne-f" style="margin-bottom:0"><span class="lab">Tenue droite</span><input type="time" style="flex:1;min-width:0" value="' + (d.droiteDebut || '') + '" onchange="F.d.droiteDebut=this.value"><input type="time" style="flex:1;min-width:0" value="' + (d.droiteFin || '') + '" onchange="F.d.droiteFin=this.value"></div>' +
-      '<div class="mini" style="margin-left:96px"><button onclick="droite(0)">= fin bib</button><button onclick="droite(15)">+15</button><button onclick="droite(20)">+20</button><button onclick="droite(30)">+30</button><button onclick="droite(-1)">maint.</button></div></div>';
+      '<div class="mini" style="margin-left:96px"><button onclick="droite(0)">= fin bib</button><button onclick="droite(15)">+15</button><button onclick="droite(20)">+20</button><button onclick="droite(25)">+25</button><button onclick="droite(30)">+30</button><button onclick="droite(-1)">maint.</button></div></div>';
     else if (c.t === 'seg') h += '<div class="ligne-f"><span class="lab">' + c.l + '</span><div class="segment">' + c.o.map((o, oi) => '<button class="' + (String(d[c.k]) === o ? 'on' : '') + '" onclick="choisir(' + ci + ',' + oi + ')">' + esc(o) + '</button>').join('') + '</div></div>';
     else if (c.t === 'chips1' || c.t === 'puces') {
       const actif = o => c.t === 'chips1' ? d[c.k] === o : (d[c.k] || []).indexOf(o) >= 0;
@@ -855,7 +858,6 @@ function dessiner(){
     else if (c.t === 'num') h += '<div class="ligne-f"><span class="lab">' + c.l + '</span><input type="number" inputmode="decimal" step="' + c.step + '" value="' + esc(d[c.k] == null ? '' : d[c.k]) + '" onchange="F.d.' + c.k + '=this.value"></div>';
   });
   h += '<div class="champ"><input type="text" value="' + esc(d.com || '') + '" oninput="F.d.com=this.value" placeholder="Commentaire…"></div>';
-  h += '<div class="ligne-f"><span class="lab">Noté par</span><div class="segment">' + CFG.parents.map(p => '<button class="' + (F.par === p ? 'on' : '') + '" onclick="F.par=\'' + p + '\';dessiner()">' + p + '</button>').join('') + '</div></div>';
   h += '<div class="boutons">' + (F.id ? '<button class="btn danger" onclick="supprimer()">Supprimer</button>' : '<button class="btn second" onclick="fermer()">Annuler</button>') + '<button class="btn" onclick="enregistrer()">Enregistrer</button></div>';
   const feuille = document.getElementById('feuille'), y = feuille.scrollTop;
   feuille.innerHTML = h;
