@@ -91,6 +91,10 @@
   .nav-jour .t small{color:var(--doux)}
   .conseil{display:flex;gap:10px;align-items:flex-start;background:var(--jaune);border-radius:16px;padding:9px 12px;font-size:13.5px;line-height:1.4;flex:none}
   .conseil.alerte{background:var(--alerte)}
+  .besoins h2{margin:0 0 6px;font-size:15px}
+  .besoins ul{margin:0;padding-left:18px;font-size:13px;line-height:1.5;color:var(--texte)}
+  .besoins .b-alerte{background:var(--alerte);border-radius:10px;padding:6px 9px;font-size:13px;margin-bottom:6px}
+  .besoins .b-pied{font-size:11.5px;color:var(--doux);margin-top:6px}
   .fil{list-style:none;margin:0;padding:0}
   .fil li{display:flex;gap:10px;padding:10px 2px;border-bottom:1px solid var(--ligne);align-items:flex-start}
   .fil li:last-child{border-bottom:0}
@@ -132,9 +136,9 @@
   .trio.deux-c{grid-template-columns:1fr 1fr;margin-top:6px}
   .case{background:var(--bg);border-radius:12px;padding:4px 4px 5px;text-align:center}
   .case small{display:block;font-size:11px;color:var(--doux)}
-  .case b{display:block;font-size:16px;margin:0 0 2px}
-  .case .pm{display:flex;justify-content:center;gap:8px}
-  .case .pm button{border:0;width:34px;height:25px;border-radius:10px;background:var(--rose-l);color:var(--rose-d);font-size:18px;font-weight:700;line-height:1}
+  .case b{display:block;font-size:14.5px;margin:2px 0;flex:1;white-space:nowrap}
+  .case .pm{display:flex;justify-content:center;align-items:center;gap:2px}
+  .case .pm button{border:0;width:26px;height:26px;flex:none;border-radius:10px;background:var(--rose-l);color:var(--rose-d);font-size:18px;font-weight:700;line-height:1}
   .brezza-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
   .brezza-g label{font-size:11.5px;color:var(--doux);text-align:center}
   .brezza-g input{text-align:center !important;padding:4px 0 !important;min-height:32px;font-size:14px;margin-top:1px}
@@ -290,7 +294,8 @@ const DEFAUT = {
   jour: {min: 210, ideal: 240, max: 270},     // minutes : 3h30 · 4h · 4h30
   nuit: {min: 210, ideal: 240, max: 300},     // 3h30 · 4h · 5h
   nuitDebut: 21, nuitFin: 7,
-  prise: 30,                                  // g/jour pour estimer le poids
+  prise: 0,                                   // g/jour pour estimer le poids (0 = auto, d'après les pesées)
+  objectif: {mode: 'auto', min: 500, max: 600},
   brezza: {60: 65, 90: 100, 120: 135, 150: 165, 180: 195, 210: 230, 240: 260}
 };
 function fusion(r){
@@ -299,6 +304,8 @@ function fusion(r){
     ['jour', 'nuit'].forEach(k => { if (r[k]) ['min', 'ideal', 'max'].forEach(x => { if (+r[k][x] > 0) o[k][x] = +r[k][x]; }); });
     ['nuitDebut', 'nuitFin', 'prise'].forEach(k => { if (r[k] != null && !isNaN(+r[k])) o[k] = +r[k]; });
     if (r.brezza) Object.keys(o.brezza).forEach(k => { if (+r.brezza[k] > 0) o.brezza[k] = +r.brezza[k]; });
+    if (r.objectif) { o.objectif.mode = r.objectif.mode === 'manuel' ? 'manuel' : 'auto'; if (+r.objectif.min > 0) o.objectif.min = +r.objectif.min; if (+r.objectif.max > 0) o.objectif.max = +r.objectif.max; }
+    else o.prise = 0;   // passage au calcul automatique
   }
   return o;
 }
@@ -327,6 +334,7 @@ const CHAMPS = {
     {k: 'pauses', t: 'seg', l: 'Pauses', o: ['0', '1', '2', '3+']},
     {k: 'regurg', t: 'seg', l: 'Régurgitation', o: ['aucune', 'petite', 'moyenne', 'grande'], def: 'aucune'},
     {k: 'tetine', t: 'seg', l: 'Tétine', o: ['1', '2', '3', '4'], libre: true},
+    {k: 'apres', t: 'seg', l: 'À la fin', o: ['s’endort', 'éveillée'], libre: true},
     {k: 'droite', t: 'droite'},
     {k: 'puces', t: 'puces', l: 'Précisions', o: ['réclame encore un peu', 'réclame encore beaucoup', 'hoquet', 'pets', 'bu vite', 'Hépar 30 ml', 'donné par maman', 'donné par papa']}
   ],
@@ -440,9 +448,25 @@ function stats(){
 }
 function poidsE(e){ return (e.type === 'Pesée' || e.type === 'Santé') ? (e.poids || +(e.data && e.data.poids) || 0) : 0; }
 function pesees(){ return E.filter(e => poidsE(e) > 0).sort(parDate); }
+// ---- Vitesse de prise de poids : tendance des vraies pesées, sinon réglage ----
+function vitesse(moment){
+  const ps = pesees().filter(e => dt(e) <= moment);
+  let tendance = null;
+  if (ps.length >= 2) {
+    const p2 = ps[ps.length - 1];
+    for (let i = ps.length - 2; i >= 0; i--) {
+      const jours = (dt(p2) - dt(ps[i])) / 86400000;
+      if (jours > 21) break;
+      if (jours >= 3) { tendance = {g: (poidsE(p2) - poidsE(ps[i])) / jours, depuis: ps[i], jusqua: p2, jours: jours}; break; }
+    }
+  }
+  if (R.prise > 0) return {v: R.prise, source: 'réglage', tendance: tendance};
+  if (tendance && numJour(tendance.depuis.date) >= 5) return {v: Math.max(10, Math.min(45, tendance.g)), source: 'tendance', tendance: tendance};
+  return {v: 30, source: 'défaut', tendance: tendance};
+}
 function poidsA(moment){
   const p = pesees().filter(e => dt(e) <= moment).pop();
-  return p ? poidsE(p) + R.prise * (moment - dt(p)) / 86400000 : null;
+  return p ? poidsE(p) + vitesse(moment).v * (moment - dt(p)) / 86400000 : null;
 }
 function poidsJour(iso, j){
   if (j && j.poids) return {v: j.poids, est: false};
@@ -450,11 +474,75 @@ function poidsJour(iso, j){
   if (!p || iso <= p.date) return null;
   return {v: rond5(poidsA(debutJour(decaler(iso, 1)))), est: true};
 }
+
+// ---- Besoins de lait estimés pour un jour donné ----
+// Repères : règle d'Appert (poids/10 + 200 à 250 ml, bornes ±100 ml), environ 150 ml/kg/j au premier mois
+// (repère haut 200 ml/kg/j), puis ce qu'elle boit vraiment, sa prise de poids, ses couches et ses signaux.
+let BESOINS = {};
 function objectif(iso){
-  if (numJour(iso) < CFG.joursAvantObjectif) return null;
-  const w = poidsA(debutJour(iso));
-  return w ? {min: rond5(w / 10 + 200), max: rond5(w / 10 + 250)} : null;
+  if (!(iso in BESOINS)) BESOINS[iso] = calculerBesoins(iso);
+  return BESOINS[iso];
 }
+function calculerBesoins(iso){
+  if (R.objectif.mode === 'manuel') {
+    return {min: R.objectif.min, max: R.objectif.max, mode: 'manuel', details: ['Fourchette fixée à la main dans Réglages'], alertes: [], confiance: ''};
+  }
+  const age = numJour(iso);
+  if (age < CFG.joursAvantObjectif) return null;
+  const debut = debutJour(iso), W = poidsA(debut);
+  if (!W) return null;
+  const kg = W / 1000, details = [], alertes = [];
+  const S = statsCache();
+  // 1. Repères théoriques
+  const appert = W / 10 + 225, parKg = 150 * kg, theo = (appert + parKg) / 2;
+  details.push('Poids ' + (pesees().some(e => e.date === iso) ? '' : '≈ ') + Math.round(W) + ' g, J' + age);
+  details.push('Repères : Appert ' + rond5(W / 10 + 200) + '-' + rond5(W / 10 + 250) + ' ml · 150 ml/kg ≈ ' + rond5(parKg) + ' ml');
+  // 2. Ce qu'elle boit vraiment (3 derniers jours complets, pondérés 3-2-1)
+  let somme = 0, poids = 0;
+  [1, 2, 3].forEach((n, i) => { const j = S[decaler(iso, -n)]; if (j && j.bibs >= 4) { somme += j.ml * (3 - i); poids += 3 - i; } });
+  const obs = poids ? somme / poids : null;
+  if (obs) details.push('Ce qu’elle boit (3 derniers jours) : ≈ ' + rond5(obs) + ' ml/j (' + Math.round(obs / kg) + ' ml/kg)');
+  // 3. Croissance
+  const vt = vitesse(debut).tendance;
+  let centre;
+  if (!obs) centre = theo;
+  else if (!vt || numJour(vt.depuis.date) < 5) { centre = 0.5 * obs + 0.5 * theo; details.push('Pas encore de tendance de poids fiable : moitié appétit, moitié repères'); }
+  else {
+    const g = vt.g, txt = 'Prise de poids ' + (g >= 0 ? '+' : '') + Math.round(g) + ' g/j (pesées du ' + jourCourt(vt.depuis.date) + ' au ' + jourCourt(vt.jusqua.date) + ')';
+    if (g < 15) { centre = Math.max(obs, theo) * 1.08; details.push(txt + ' : faible, on vise un peu plus'); alertes.push('Prise de poids faible : à montrer à la sage-femme ou au pédiatre'); }
+    else if (g < 20) { centre = Math.max(obs, theo) * 1.03; details.push(txt + ' : un peu lente'); }
+    else if (g <= 40) { centre = 0.65 * obs + 0.35 * theo; details.push(txt + ' : bonne, on suit surtout son appétit'); }
+    else { centre = 0.75 * obs + 0.25 * theo; details.push(txt + ' : rapide, inutile de pousser'); }
+    const ancien = (debut - dt(vt.jusqua)) / 86400000;
+    if (ancien > 7) details.push('Dernière pesée il y a ' + Math.round(ancien) + ' jours : une nouvelle pesée affinerait l’estimation');
+  }
+  // 4. Signaux des 2 derniers jours
+  const fenetre = E.filter(e => { const t = dt(e); return t < debut && t >= new Date(debut.getTime() - 2 * 86400000); });
+  const bibs = fenetre.filter(e => e.type === 'Biberon');
+  const reclame = bibs.filter(e => ((e.data || {}).puces || []).some(p => /^réclame encore/.test(p))).length;
+  if (bibs.length >= 4 && reclame / bibs.length >= 0.3) { centre *= 1.05; details.push('Réclame encore après ' + reclame + ' biberons sur ' + bibs.length + ' : +5 %'); }
+  const regFortes = fenetre.filter(e => (e.type === 'Biberon' || e.type === 'Régurg') && (e.regurg === 'moyenne' || e.regurg === 'grande')).length;
+  const regTot = fenetre.filter(e => nbRegurg(e)).length;
+  if (regFortes >= 3 || regTot >= 8) { centre *= 0.97; details.push(regTot + ' régurgitations en 2 jours (dont ' + regFortes + ' moyennes ou grandes) : ne pas forcer, −3 %'); }
+  const pipis = fenetre.filter(e => e.type === 'Couche').reduce((s, e) => s + e.pipi, 0) / 2;
+  if (fenetre.length) {
+    if (pipis < 6) { centre *= 1.03; alertes.push('Moins de 6 couches mouillées par jour en moyenne (' + pipis.toFixed(1) + ') : à surveiller'); }
+    else details.push('Couches mouillées : ' + pipis.toFixed(1) + ' par jour ✓');
+  }
+  const caca = dernier(e => e.type === 'Couche' && nbCaca(e) > 0 && dt(e) < debut);
+  if (caca && (debut - dt(caca)) / 3600000 >= 72) alertes.push('Pas de selle depuis plus de 72 h');
+  // 5. Bornes : Appert ±100 ml et 120 à 200 ml/kg/j
+  const bas = Math.max(W / 10 + 100, 120 * kg), haut = Math.min(W / 10 + 300, 200 * kg);
+  if (centre > haut) details.push('Plafonné au repère haut (' + rond5(haut) + ' ml)');
+  if (centre < bas) details.push('Relevé au repère bas (' + rond5(bas) + ' ml)');
+  centre = Math.max(bas, Math.min(haut, centre));
+  if (obs && obs > haut * 1.05) alertes.push('Elle boit au-dessus du repère haut (' + Math.round(obs / kg) + ' ml/kg/j) : si elle régurgite beaucoup, ne pas finir les biberons');
+  const confiance = !vt || numJour(vt.depuis.date) < 5 ? 'moyenne' : ((debut - dt(vt.jusqua)) / 86400000 > 7 ? 'moyenne' : 'bonne');
+  return {min: rond5(centre * 0.93), max: rond5(centre * 1.07), mode: 'auto', details: details, alertes: alertes, confiance: confiance};
+}
+let STATS_C = null;
+function statsCache(){ return STATS_C || (STATS_C = stats()); }
+function viderCaches(){ BESOINS = {}; STATS_C = null; }
 function dernier(f){ return E.filter(f).sort(parDate).pop() || null; }
 function suggererBib(){
   const bibs = E.filter(e => e.type === 'Biberon' && e.ml > 0).sort(parDate);
@@ -499,6 +587,7 @@ function planValide(){
 function rendre(){
   const now = new Date();
   document.body.classList.toggle('nuit', ecranSombre(now));
+  viderCaches();
   const S = stats(), auj = isoJour(now);
   if (jourVu > auj) jourVu = auj;
   rendreAge(now, S);
@@ -567,7 +656,7 @@ function recapHTML(iso, S){
     tuile(pw ? (pw.est ? '≈' : '') + pw.v : '—', pw && !pw.est ? '⚖️ pesée' : '⚖️ g estimé') + '</div>';
   if (o) {
     const max = Math.max(o.max * 1.3, j.ml);
-    h += '<div class="objectif"><div class="l1"><span>🎯 Objectif ' + o.min + '-' + o.max + ' ml</span><span>' + (j.ml < o.min ? 'encore ' + (o.min - j.ml) + ' ml' : j.ml <= o.max ? 'dans l’objectif ✓' : '+' + (j.ml - o.max) + ' ml') + '</span></div>' +
+    h += '<div class="objectif"><div class="l1"><span>🎯 Objectif ' + o.min + '-' + o.max + ' ml' + (o.mode === 'manuel' ? ' · fixé' : '') + '</span><span>' + (j.ml < o.min ? 'encore ' + (o.min - j.ml) + ' ml' : j.ml <= o.max ? 'dans l’objectif ✓' : '+' + (j.ml - o.max) + ' ml') + '</span></div>' +
       '<div class="jauge"><div class="rempli" style="width:' + (j.ml / max * 100) + '%"></div><div class="cible" style="left:' + (o.min / max * 100) + '%;width:' + ((o.max - o.min) / max * 100) + '%"></div></div></div>';
   }
   return h;
@@ -588,12 +677,20 @@ function conseils(now, S){
   return c.map(x => '<div class="conseil ' + x[0] + '"><span>' + x[1] + '</span><span>' + esc(x[2]) + '</span></div>').join('');
 }
 
+function carteBesoins(iso){
+  const o = objectif(iso);
+  if (!o) return '';
+  return '<div class="carte besoins"><h2>🎯 Besoins estimés : ' + o.min + '-' + o.max + ' ml' + (o.mode === 'manuel' ? ' (fixés)' : '') + '</h2>' +
+    (o.alertes || []).map(a => '<div class="b-alerte">⚠️ ' + esc(a) + '</div>').join('') +
+    '<ul>' + (o.details || []).map(d => '<li>' + esc(d) + '</li>').join('') + '</ul>' +
+    (o.mode === 'auto' ? '<div class="b-pied">Fiabilité ' + o.confiance + ' · estimation, son appétit reste prioritaire</div>' : '') + '</div>';
+}
 function rendreJour(S, now){
   const auj = isoJour(now);
   document.getElementById('titre-jour').innerHTML = '<b>' + (jourVu === auj ? "Aujourd'hui" : jourLong(jourVu)) + '</b><small>J' + numJour(jourVu) + (jourVu === auj ? ' · ' + jourLong(jourVu) : '') + '</small>';
   document.getElementById('btn-suivant').style.visibility = jourVu >= auj ? 'hidden' : 'visible';
   document.getElementById('recap-jour').innerHTML = recapHTML(jourVu, S);
-  document.getElementById('conseils').innerHTML = jourVu === auj ? conseils(now, S) : '';
+  document.getElementById('conseils').innerHTML = (jourVu === auj ? conseils(now, S) : '') + carteBesoins(jourVu);
   const items = E.filter(e => e.date === jourVu).sort((a, b) => parDate(b, a));
   document.getElementById('fil').innerHTML = items.length ? items.map(ligneFil).join('') : '<li class="vide">Rien de noté pour ce jour</li>';
 }
@@ -626,6 +723,7 @@ function sousTitre(e){
     if (d.pauses != null && d.pauses !== '') p.push(d.pauses + (String(d.pauses) === '0' || String(d.pauses) === '1' ? ' pause' : ' pauses'));
     if (e.regurg) p.push('régurgitation ' + e.regurg);
     if (d.tetine) p.push('tétine ' + d.tetine);
+    if (d.apres) p.push(d.apres === 'éveillée' ? 'éveillée à la fin' : 's’endort à la fin');
     if (d.droiteDebut || d.droiteFin) p.push('tenue droite ' + (d.droiteDebut || '?').replace(':', 'h') + (d.droiteFin ? '→' + d.droiteFin.replace(':', 'h') + (d.droiteDebut ? ' (' + duree((versDate(e.date, d.droiteFin) - versDate(e.date, d.droiteDebut) + 86400000) % 86400000 / 60000) + ')' : '') : ''));
   }
   if (e.type === 'Couche') { if (d.couleur) p.push(d.couleur); if (d.texture) p.push(d.texture); if (d.qui) p.push('changée par ' + d.qui); }
@@ -760,10 +858,11 @@ function demander(texte){
 function contexteClaude(){
   const now = new Date(), auj = isoJour(now), S = stats(), L = [];
   L.push('Maintenant : ' + jourLong(auj) + ' ' + hFr(now) + ' (J' + numJour(auj) + ').');
-  L.push('Réglages : journée ' + hDuree(R.jour.min) + ' / idéal ' + hDuree(R.jour.ideal) + ' / max ' + hDuree(R.jour.max) + ' ; nuit (' + R.nuitDebut + 'h-' + R.nuitFin + 'h) ' + hDuree(R.nuit.min) + ' / idéal ' + hDuree(R.nuit.ideal) + ' / max ' + hDuree(R.nuit.max) + ' ; prise de poids estimée ' + R.prise + ' g/j ; Brezza ' + Object.keys(R.brezza).map(k => k + '→' + R.brezza[k]).join(', ') + ' ml.');
+  L.push('Réglages : journée ' + hDuree(R.jour.min) + ' / idéal ' + hDuree(R.jour.ideal) + ' / max ' + hDuree(R.jour.max) + ' ; nuit (' + R.nuitDebut + 'h-' + R.nuitFin + 'h) ' + hDuree(R.nuit.min) + ' / idéal ' + hDuree(R.nuit.ideal) + ' / max ' + hDuree(R.nuit.max) + ' ; prise de poids pour l’estimation ' + (R.prise ? R.prise + ' g/j (réglage)' : 'auto ' + Math.round(vitesse(now).v) + ' g/j') + ' ; Brezza ' + Object.keys(R.brezza).map(k => k + '→' + R.brezza[k]).join(', ') + ' ml.');
   const b = dernier(e => e.type === 'Biberon');
   if (b) { const g = regles(dt(b)); L.push('Dernier biberon : ' + jourCourt(b.date) + ' ' + hFr(dt(b)) + ', ' + b.ml + ' ml. Prochain selon les règles : idéal ' + hFr(ajouterMin(dt(b), g.ideal)) + ', possible dès ' + hFr(ajouterMin(dt(b), g.min)) + ', au plus tard ' + hFr(ajouterMin(dt(b), g.max)) + '.'); }
   const p = planValide(); if (p) L.push('Prochain biberon prévu par les parents : ' + hFr(p) + '.');
+  const ob = objectif(auj); if (ob) L.push('Besoins estimés aujourd’hui : ' + ob.min + '-' + ob.max + ' ml (' + (ob.mode === 'manuel' ? 'fixés à la main par les parents' : 'calcul auto, fiabilité ' + ob.confiance) + '). ' + (ob.details || []).concat(ob.alertes || []).join(' ; ') + '.');
   L.push('', 'RÉCAP PAR JOUR (écart = moyenne entre débuts de biberons ; ≈ = poids estimé) :');
   Object.keys(S).sort().forEach(k => {
     const j = S[k], o = objectif(k), pw = poidsJour(k, j);
@@ -782,12 +881,14 @@ function contexteClaude(){
 /* ---------- réglages ---------- */
 let reglagesEnAttente = false, reglagesT = null;
 function caseR(label, chemin, txt){
-  return '<div class="case"><small>' + label + '</small><b>' + txt + '</b><div class="pm"><button onclick="changerReglage(\'' + chemin + '\',-1)">−</button><button onclick="changerReglage(\'' + chemin + '\',1)">+</button></div></div>';
+  return '<div class="case"><small>' + label + '</small><div class="pm"><button onclick="changerReglage(\'' + chemin + '\',-1)">−</button><b>' + txt + '</b><button onclick="changerReglage(\'' + chemin + '\',1)">+</button></div></div>';
 }
 function rendreReglages(){
   const el = document.getElementById('vue-reglages');
   if (el.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
   const th = theme();
+  const objAuto = (() => { const m = R.objectif.mode; R.objectif.mode = 'auto'; const o = calculerBesoins(isoJour(new Date())); R.objectif.mode = m; return o; })();
+  const vAuto = R.prise ? null : vitesse(new Date()).v;
   const bloc = (k, titre) => '<div class="carte"><h2>' + titre + '</h2><div class="trio">' +
     caseR('Minimum', k + '.min', hDuree(R[k].min)) + caseR('Idéal', k + '.ideal', hDuree(R[k].ideal)) + caseR('Maximum', k + '.max', hDuree(R[k].max)) + '</div>' +
     (k === 'nuit' ? '<div class="trio deux-c">' + caseR('Nuit à partir de', 'nuitDebut', R.nuitDebut + 'h') + caseR('Jusqu’à', 'nuitFin', R.nuitFin + 'h') + '</div>' : '') + '</div>';
@@ -795,11 +896,20 @@ function rendreReglages(){
     bloc('jour', '☀️ Écart entre biberons · journée') + bloc('nuit', '🌙 Écart entre biberons · nuit') +
     '<div class="carte"><h2>🍼 Baby Brezza · ml réels</h2><div class="brezza-g">' +
     Object.keys(R.brezza).map(k => '<label>' + k + '<input type="number" inputmode="numeric" value="' + R.brezza[k] + '" onchange="changerBrezza(' + k + ',this.value)"></label>').join('') + '</div></div>' +
-    '<div class="carte"><div class="trio deux-c" style="margin:0">' + caseR('⚖️ Prise de poids estimée', 'prise', R.prise + ' g/jour') + caseR('🌗 Écran de ce téléphone', 'theme.mode', {auto: 'Auto', clair: 'Clair', sombre: 'Sombre'}[th.mode]) + '</div>' +
+    '<div class="carte"><h2>🎯 Objectif de lait par jour</h2><div class="trio">' + caseR('Mode', 'obj.mode', R.objectif.mode === 'auto' ? 'Auto' : 'Fixé') +
+      (R.objectif.mode === 'manuel' ? caseR('Minimum', 'obj.min', R.objectif.min + ' ml') + caseR('Maximum', 'obj.max', R.objectif.max + ' ml') : '<div class="case" style="grid-column:span 2"><small>Calcul du jour</small><b>' + (objAuto ? objAuto.min + '-' + objAuto.max + ' ml' : '—') + '</b></div>') + '</div></div>' +
+    '<div class="carte"><div class="trio deux-c" style="margin:0">' + caseR('⚖️ Prise de poids', 'prise', R.prise ? R.prise + ' g/j' : 'Auto' + (vAuto ? ' ' + Math.round(vAuto) + ' g/j' : '')) + caseR('🌗 Écran de ce téléphone', 'theme.mode', {auto: 'Auto', clair: 'Clair', sombre: 'Sombre'}[th.mode]) + '</div>' +
     (th.mode === 'auto' ? '<div class="trio deux-c">' + caseR('Sombre à partir de', 'theme.debut', th.debut + 'h') + caseR('Jusqu’à', 'theme.fin', th.fin + 'h') + '</div>' : '') + '</div>';
 }
 function changerReglage(chemin, sens){
   const [a, b] = chemin.split('.');
+  if (a === 'obj') {
+    const o = R.objectif;
+    if (b === 'mode') {
+      if (o.mode === 'auto') { const c = calculerBesoins(isoJour(new Date())); if (c) { o.min = c.min; o.max = c.max; } o.mode = 'manuel'; } else o.mode = 'auto';
+    } else { o[b] = Math.max(100, Math.min(1200, o[b] + sens * 10)); if (o.min > o.max) { if (b === 'min') o.max = o.min; else o.min = o.max; } }
+    sauverReglages(); return;
+  }
   if (a === 'theme') {   // propre à ce téléphone, pas envoyé au serveur
     const th = theme();
     if (b === 'mode') { const m = ['auto', 'clair', 'sombre']; th.mode = m[(m.indexOf(th.mode) + (sens > 0 ? 1 : 2)) % 3]; }
@@ -811,7 +921,7 @@ function changerReglage(chemin, sens){
     if (b === 'min') { g.ideal = Math.max(g.ideal, g.min); g.max = Math.max(g.max, g.ideal); }
     if (b === 'ideal') { g.min = Math.min(g.min, g.ideal); g.max = Math.max(g.max, g.ideal); }
     if (b === 'max') { g.ideal = Math.min(g.ideal, g.max); g.min = Math.min(g.min, g.ideal); }
-  } else if (a === 'prise') R.prise = Math.max(0, Math.min(80, R.prise + sens * 5));
+  } else if (a === 'prise') R.prise = sens > 0 ? (R.prise ? Math.min(60, R.prise + 5) : 20) : (R.prise <= 20 ? 0 : R.prise - 5);
   else R[a] = (R[a] + sens + 24) % 24;
   sauverReglages();
 }
@@ -884,7 +994,7 @@ function dessiner(){
     if (c.si && !c.si(d)) return;
     if (c.t === 'brezza') h += champBrezza();
     else if (c.t === 'droite') h += '<div class="champ"><div class="ligne-f" style="margin-bottom:0"><span class="lab">Tenue droite</span><input type="time" style="flex:1;min-width:0" value="' + (d.droiteDebut || '') + '" onchange="F.d.droiteDebut=this.value"><input type="time" style="flex:1;min-width:0" value="' + (d.droiteFin || '') + '" onchange="F.d.droiteFin=this.value"></div>' +
-      '<div class="mini" style="margin-left:96px"><button onclick="droite(0)">= fin bib</button><button onclick="droite(15)">+15</button><button onclick="droite(20)">+20</button><button onclick="droite(25)">+25</button><button onclick="droite(30)">+30</button><button onclick="droite(-1)">maint.</button></div></div>';
+      '<div class="mini"><button onclick="droite(0)">= fin bib</button><button onclick="droite(15)">+15</button><button onclick="droite(20)">+20</button><button onclick="droite(25)">+25</button><button onclick="droite(30)">+30</button><button onclick="droite(-1)">maint.</button></div></div>';
     else if (c.t === 'seg') h += '<div class="ligne-f"><span class="lab">' + c.l + '</span><div class="segment">' + c.o.map((o, oi) => '<button class="' + (String(d[c.k]) === o ? 'on' : '') + '" onclick="choisir(' + ci + ',' + oi + ')">' + esc(o) + '</button>').join('') + '</div></div>';
     else if (c.t === 'chips1' || c.t === 'puces') {
       const actif = o => c.t === 'chips1' ? d[c.k] === o : (d[c.k] || []).indexOf(o) >= 0;
