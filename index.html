@@ -135,8 +135,25 @@
   .brezza-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
   .brezza-g label{font-size:11.5px;color:var(--doux);text-align:center}
   .brezza-g input{text-align:center !important;padding:4px 0 !important;min-height:32px;font-size:14px;margin-top:1px}
+  .claude-tete{display:flex;justify-content:space-between;align-items:center;flex:none}
+  .claude-tete h1{margin:0;font-size:24px;color:var(--rose-d)}
+  .claude-tete .segment{width:150px} .claude-tete .segment button{padding:5px 2px;font-size:13px}
+  .chat{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:12px}
+  .bulle{max-width:88%;padding:9px 12px;border-radius:16px;font-size:14.5px;line-height:1.45;overflow-wrap:anywhere}
+  .bulle.moi{align-self:flex-end;background:var(--rose-d);color:#fff;border-bottom-right-radius:5px}
+  body.nuit .bulle.moi{color:#251c2b}
+  .bulle.claude{align-self:flex-start;background:var(--bg);border-bottom-left-radius:5px}
+  .bulle small{display:block;font-size:11px;opacity:.7;margin-top:4px}
+  .bulle.attente{color:var(--doux);font-style:italic}
+  .accueil-claude{color:var(--doux);font-size:14px;line-height:1.5;text-align:center;margin:auto 0}
+  .accueil-claude .puces{justify-content:center;margin-top:10px}
+  .saisie{display:flex;gap:8px;flex:none;align-items:flex-end}
+  .saisie textarea{flex:1;resize:none;min-height:44px;max-height:110px;font:inherit;font-size:16px;color:var(--texte);background:var(--card);box-shadow:var(--ombre);border:2px solid transparent;border-radius:14px;padding:10px 12px;outline:none}
+  .saisie textarea:focus{border-color:var(--rose)}
+  .saisie button{width:48px;height:44px;flex:none;border:0;border-radius:14px;background:var(--rose-d);color:#fff;font-size:18px}
+  .saisie button:disabled{opacity:.5}
   .onglets{flex:none;background:var(--card);box-shadow:0 -4px 16px rgba(0,0,0,.06);display:flex;padding:6px 10px calc(6px + env(safe-area-inset-bottom));z-index:5}
-  .onglets button{flex:1;border:0;background:none;color:var(--doux);font-size:12.5px;padding:5px;border-radius:14px}
+  .onglets button{flex:1;border:0;background:none;color:var(--doux);font-size:11.5px;padding:5px 2px;border-radius:14px;white-space:nowrap}
   .onglets button span{display:block;font-size:21px}
   .onglets button.actif{color:var(--rose-d);background:var(--rose-l)}
 
@@ -234,6 +251,11 @@
     </div>
     <div class="carte tableau" id="tableau"></div>
   </section>
+  <section class="vue cache" id="vue-claude">
+    <div class="claude-tete"><h1>Claude ✨</h1><div class="segment" id="modele-seg"></div></div>
+    <div class="carte chat" id="chat"></div>
+    <div class="saisie"><textarea id="q" rows="1" placeholder="Pose ta question…" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,110)+'px'"></textarea><button id="btn-q" onclick="demander()" aria-label="Envoyer">➤</button></div>
+  </section>
   <section class="vue cache reg" id="vue-reglages"></section>
 </main>
 
@@ -241,6 +263,7 @@
   <button id="o-accueil" class="actif" onclick="onglet('accueil')"><span>🏡</span>Accueil</button>
   <button id="o-jour" onclick="allerJour(isoJour(new Date()))"><span>📅</span>Journée</button>
   <button id="o-evol" onclick="onglet('evol')"><span>📈</span>Évolution</button>
+  <button id="o-claude" onclick="onglet('claude')"><span>✨</span>Claude</button>
   <button id="o-reglages" onclick="onglet('reglages')"><span>⚙️</span>Réglages</button>
 </nav>
 
@@ -627,11 +650,12 @@ function rendreEvol(S){
 /* ---------- navigation ---------- */
 function onglet(n){
   ongletActif = n;
-  ['accueil', 'jour', 'evol', 'reglages'].forEach(v => {
+  ['accueil', 'jour', 'evol', 'claude', 'reglages'].forEach(v => {
     document.getElementById('vue-' + v).classList.toggle('cache', v !== n);
     document.getElementById('o-' + v).classList.toggle('actif', v === n);
   });
   document.getElementById('vue-' + n).scrollTop = 0;
+  if (n === 'claude') chargerClaude();
 }
 function changerJour(n){
   const auj = isoJour(new Date()), x = decaler(jourVu, n);
@@ -652,6 +676,70 @@ function allerJour(k){ jourVu = k; rendre(); onglet('jour'); }
     x0 = null;
   }, {passive: true});
 })();
+
+/* ---------- Claude ---------- */
+let ECH = [], claudeEnCours = false, claudeQ = '';
+const SUGGESTIONS = ['Comment s’est passée la nuit ?', 'Elle boit assez en ce moment ?', 'À quelle heure le prochain biberon ?', 'Fais le bilan de la semaine', 'Ses selles sont-elles normales ?'];
+function modele(){ return lsGet('maya_modele', 'fable'); }
+function chargerClaude(){
+  rendreClaude();
+  if (DEMO) return;
+  fetch(API + '?action=claudeHisto&pin=' + encodeURIComponent(pin())).then(r => r.json()).then(r => { if (r && r.ok && !claudeEnCours) { ECH = r.echanges || []; rendreClaude(); } }).catch(() => {});
+}
+function mdLeger(s){
+  return esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split('\n').map(l => /^\s*[-•*]\s+/.test(l) ? '• ' + l.replace(/^\s*[-•*]\s+/, '') : l.replace(/^#+\s*/, '')).join('<br>');
+}
+function rendreClaude(){
+  const m = modele();
+  document.getElementById('modele-seg').innerHTML = [['fable', 'Fable'], ['opus', 'Opus']].map(x => '<button class="' + (m === x[0] ? 'on' : '') + '" onclick="lsSet(\'maya_modele\',\'' + x[0] + '\');rendreClaude()">' + x[1] + '</button>').join('');
+  const chat = document.getElementById('chat');
+  let h = '';
+  if (!ECH.length && !claudeEnCours) {
+    h = '<div class="accueil-claude">Pose une question sur Maya : Claude voit tout le journal de l’appli et vos réglages.<div class="puces">' +
+      SUGGESTIONS.map((s, i) => '<button class="puce" onclick="demander(SUGGESTIONS[' + i + '])">' + esc(s) + '</button>').join('') + '</div></div>';
+  }
+  ECH.forEach(e => {
+    const d = new Date(e.date), quand = isNaN(d) ? '' : (isoJour(d) === isoJour(new Date()) ? '' : jourCourt(isoJour(d)) + ' ') + hFr(d);
+    h += '<div class="bulle moi">' + esc(e.question) + '<small>' + esc(e.par || '') + (e.par ? ' · ' : '') + quand + '</small></div>';
+    h += '<div class="bulle claude">' + mdLeger(e.reponse) + '<small>' + esc(e.modele || '') + '</small></div>';
+  });
+  if (claudeEnCours) h += '<div class="bulle moi">' + esc(claudeQ) + '</div><div class="bulle claude attente">Claude réfléchit…</div>';
+  chat.innerHTML = h;
+  chat.scrollTop = chat.scrollHeight;
+  document.getElementById('btn-q').disabled = claudeEnCours;
+}
+function demander(texte){
+  const zone = document.getElementById('q');
+  const q = (texte || zone.value).trim();
+  if (!q || claudeEnCours) return;
+  zone.value = ''; zone.style.height = 'auto'; zone.blur();
+  claudeEnCours = true; claudeQ = q; rendreClaude();
+  const fin = r => { claudeEnCours = false; if (r && r.ok) ECH.push(r.echange); else toast('⚠️ ' + ((r && r.erreur) || 'Pas de réponse'), 6000); rendreClaude(); };
+  if (DEMO) { setTimeout(() => fin({ok: true, echange: {date: new Date().toISOString(), par: lsGet('maya_par', ''), question: q, reponse: '(mode démo) Voici le début de ce que je recevrais :\n' + contexteClaude().slice(0, 500) + '…', modele: modele() === 'opus' ? 'Opus' : 'Fable'}}), 400); return; }
+  fetch(API, {method: 'POST', body: JSON.stringify({action: 'claude', question: q, donnees: contexteClaude(), modele: modele(), par: lsGet('maya_par', ''), pin: pin()})})
+    .then(r => r.json()).then(fin).catch(() => fin({ok: false, erreur: 'Pas de connexion'}));
+}
+function contexteClaude(){
+  const now = new Date(), auj = isoJour(now), S = stats(), L = [];
+  L.push('Maintenant : ' + jourLong(auj) + ' ' + hFr(now) + ' (J' + numJour(auj) + ').');
+  L.push('Réglages : journée ' + hDuree(R.jour.min) + ' / idéal ' + hDuree(R.jour.ideal) + ' / max ' + hDuree(R.jour.max) + ' ; nuit (' + R.nuitDebut + 'h-' + R.nuitFin + 'h) ' + hDuree(R.nuit.min) + ' / idéal ' + hDuree(R.nuit.ideal) + ' / max ' + hDuree(R.nuit.max) + ' ; prise de poids estimée ' + R.prise + ' g/j ; Brezza ' + Object.keys(R.brezza).map(k => k + '→' + R.brezza[k]).join(', ') + ' ml.');
+  const b = dernier(e => e.type === 'Biberon');
+  if (b) { const g = regles(dt(b)); L.push('Dernier biberon : ' + jourCourt(b.date) + ' ' + hFr(dt(b)) + ', ' + b.ml + ' ml. Prochain selon les règles : idéal ' + hFr(ajouterMin(dt(b), g.ideal)) + ', possible dès ' + hFr(ajouterMin(dt(b), g.min)) + ', au plus tard ' + hFr(ajouterMin(dt(b), g.max)) + '.'); }
+  const p = planValide(); if (p) L.push('Prochain biberon prévu par les parents : ' + hFr(p) + '.');
+  L.push('', 'RÉCAP PAR JOUR (écart = moyenne entre débuts de biberons ; ≈ = poids estimé) :');
+  Object.keys(S).sort().forEach(k => {
+    const j = S[k], o = objectif(k), pw = poidsJour(k, j);
+    L.push(jourCourt(k) + ' J' + numJour(k) + (k === auj ? ' (en cours)' : '') + ' : ' + j.ml + ' ml, ' + j.bibs + ' biberons' + (j.bibs ? ' (moy. ' + j.moy + ' ml)' : '') + (j.ecart ? ', écart ' + duree(j.ecart) : '') + ', ' + j.pipi + ' pipis, ' + j.caca + ' cacas, ' + j.regurg + ' régurgitations' + (j.sommeil ? ', sommeil noté ' + duree(j.sommeil) : '') + (pw ? ', poids ' + (pw.est ? '≈' : '') + pw.v + ' g' : '') + (o ? ', objectif ' + o.min + '-' + o.max + ' ml' : ''));
+  });
+  L.push('', 'DÉTAIL DES 4 DERNIERS JOURS :');
+  for (let i = 3; i >= 0; i--) {
+    const k = decaler(auj, -i), items = E.filter(e => e.date === k).sort(parDate);
+    if (!items.length) continue;
+    L.push('— ' + jourLong(k) + ' (J' + numJour(k) + ')');
+    items.forEach(e => { const tt = titreEntree(e), s = sousTitre(e); L.push(e.heure.replace(':', 'h') + ' ' + (TYPES[e.type] ? TYPES[e.type].nom : e.type) + ' : ' + [tt, s].filter(Boolean).join(' · ') + (e.par && e.par !== 'Historique' ? ' (' + e.par + ')' : '')); });
+  }
+  return L.join('\n');
+}
 
 /* ---------- réglages ---------- */
 let reglagesEnAttente = false, reglagesT = null;
