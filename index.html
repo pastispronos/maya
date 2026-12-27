@@ -53,6 +53,9 @@
   .barre .curseur{position:absolute;top:0;bottom:0;left:0;background:var(--rose-d);border-radius:9px}
   .barre .plan{position:absolute;top:-2px;bottom:-2px;width:3px;background:var(--texte);border-radius:2px}
   .reperes{display:flex;justify-content:space-between;font-size:10.5px;color:var(--doux)}
+  .sugg{margin-top:7px;font-size:13px;background:rgba(255,255,255,.55);border-radius:10px;padding:5px 9px}
+  body.nuit .sugg{background:rgba(0,0,0,.2)}
+  .sugg span{color:var(--doux);font-size:12px}
 
   .etats{display:flex;gap:7px;flex:none}
   .etat{flex:1;text-align:center;background:var(--card);box-shadow:var(--ombre);border-radius:999px;padding:7px 6px;font-size:12.5px;white-space:nowrap;border:0;color:var(--texte)}
@@ -453,6 +456,37 @@ function objectif(iso){
   return w ? {min: rond5(w / 10 + 200), max: rond5(w / 10 + 250)} : null;
 }
 function dernier(f){ return E.filter(f).sort(parDate).pop() || null; }
+function suggererBib(){
+  const bibs = E.filter(e => e.type === 'Biberon' && e.ml > 0).sort(parDate);
+  if (!bibs.length) return null;
+  const b = bibs[bibs.length - 1], t0 = dt(b), g = regles(t0), d = b.data || {}, raisons = [];
+  const prec = bibs.slice(-5, -1), moyPrec = prec.length ? prec.reduce((s, x) => s + x.ml, 0) / prec.length : b.ml;
+  // moment
+  let ecart = g.ideal;
+  if (prec.length && b.ml < moyPrec * 0.75) { ecart = Math.max(g.min, g.ideal - 30); raisons.push('dernier biberon plus petit que d’habitude'); }
+  const t = ajouterMin(t0, ecart);
+  // quantité
+  const recents = bibs.slice(-4), base = recents.reduce((s, x) => s + x.ml, 0) / recents.length;
+  let ml = base;
+  const jour = isoJour(t), o = objectif(jour);
+  if (o) {
+    const bu = bibs.filter(x => x.date === jour).reduce((s, x) => s + x.ml, 0);
+    const finJour = debutJour(decaler(jour, 1));
+    const reste = Math.max(1, Math.floor(minutes(t, finJour) / g.ideal) + 1);
+    const besoin = (o.min + o.max) / 2 - bu;
+    ml = Math.max(base - 10, Math.min(base + 20, besoin / reste));
+    if (besoin / reste > base + 10) raisons.push('encore ' + Math.round(Math.max(0, o.min - bu)) + ' ml pour l’objectif du jour');
+    else if (besoin / reste < base - 10) raisons.push('objectif du jour presque atteint');
+  }
+  const pu = d.puces || [];
+  if (pu.indexOf('réclame encore beaucoup') >= 0) { ml += 15; raisons.push('elle réclamait encore beaucoup'); }
+  else if (pu.indexOf('réclame encore un peu') >= 0) { ml += 10; raisons.push('elle réclamait encore un peu'); }
+  if (b.regurg === 'moyenne' || b.regurg === 'grande') { ml -= 10; raisons.push('régurgitation ' + b.regurg + ' au dernier'); }
+  ml = Math.max(30, Math.min(260, ml));
+  const regs = Object.keys(R.brezza).map(Number).sort((a, c) => a - c);
+  const reglage = regs.find(r => R.brezza[r] >= ml - 5) || regs[regs.length - 1];
+  return {t: t, ml: Math.round(ml / 5) * 5, reglage: reglage, vol: R.brezza[reglage], raisons: raisons};
+}
 function planValide(){
   const b = dernier(e => e.type === 'Biberon');
   if (!PLAN || !PLAN.date || !PLAN.heure) return null;
@@ -487,7 +521,7 @@ function rendreProchain(now){
   const el = document.getElementById('prochain');
   const b = dernier(e => e.type === 'Biberon');
   if (!b) { el.innerHTML = '<div class="grand">Aucun biberon noté</div>'; return; }
-  const t = dt(b), ec = minutes(t, now), p = planValide(), g = regles(t), nuit = g === R.nuit;
+  const t = dt(b), ec = minutes(t, now), p = planValide(), g = regles(t), nuit = g === R.nuit, sg = suggererBib();
   const fin = Math.max(g.max, p ? minutes(t, p) : 0);
   const pct = m => Math.max(0, Math.min(100, m / fin * 100));
   const H = m => hFr(ajouterMin(t, m));
@@ -509,7 +543,8 @@ function rendreProchain(now){
     '<div class="barre"><div class="zone2" style="left:' + pct(g.min) + '%;width:' + (pct(g.max) - pct(g.min)) + '%"></div>' +
     '<div class="zone" style="left:' + pct(g.ideal - 15) + '%;width:' + (pct(g.ideal + 15) - pct(g.ideal - 15)) + '%"></div>' +
     '<div class="curseur" style="width:' + pct(ec) + '%"></div>' + (p ? '<div class="plan" style="left:' + pct(minutes(t, p)) + '%"></div>' : '') + '</div>' +
-    '<div class="reperes"><span>' + hFr(t) + '</span><span>dès ' + H(g.min) + '</span><span>idéal ' + H(g.ideal) + '</span><span>max ' + H(g.max) + '</span></div>';
+    '<div class="reperes"><span>' + hFr(t) + '</span><span>dès ' + H(g.min) + '</span><span>idéal ' + H(g.ideal) + '</span><span>max ' + H(g.max) + '</span></div>' +
+    (sg ? '<div class="sugg" onclick="toast(\'' + esc(sg.raisons.length ? sg.raisons.join(' · ') : 'Moyenne des derniers biberons et objectif du jour').replace(/'/g, '’') + '\', 4000)">💡 Suggestion : ' + (Math.abs(minutes(ajouterMin(t, g.ideal), sg.t)) > 5 ? 'vers ' + hFr(sg.t) + ' · ' : '') + 'environ ' + sg.ml + ' ml → réglage ' + sg.reglage + ' (≈' + sg.vol + ' ml) <span>ⓘ</span></div>' : '');
 }
 
 function rendreEtats(now){
@@ -809,7 +844,7 @@ function ouvrir(type, entree){
   CHAMPS[type].forEach(c => { if (c.def && d[c.k] == null) d[c.k] = c.def; });
   if (type === 'Biberon') {
     if (entree) { F.bu = entree.ml; F.reglage = d.reglage ? Number(d.reglage) : null; F.reste = d.reste ? Number(d.reste) : 0; if (entree.regurg) d.regurg = entree.regurg; }
-    else { F.reglage = Number(lsGet('maya_reglage', 120)); F.reste = 0; F.bu = R.brezza[F.reglage]; d.tetine = lsGet('maya_tetine', ''); }
+    else { const sg = suggererBib(); F.reglage = sg ? sg.reglage : Number(lsGet('maya_reglage', 120)); F.reste = 0; F.bu = R.brezza[F.reglage]; d.tetine = lsGet('maya_tetine', ''); }
     if (d.puces) {   // anciennes pastilles « tétine débit x »
       d.puces = d.puces.filter(p => { const m = /^tétine débit (\d)$/.exec(p); if (m) { d.tetine = m[1]; return false; } return true; });
     }
