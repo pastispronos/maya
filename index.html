@@ -359,6 +359,7 @@ const CHAMPS = {
   'Dodo': [
     {k: 'moment', t: 'seg', l: 'Moment', o: ['couchée', 'endormie', 'réveil', 'éveil']},
     {k: 'lieu', t: 'chips1', l: 'Où', o: ['cododo', 'bras', 'canapé', 'poussette', 'transat'], si: d => d.moment !== 'réveil'},
+    {k: 'piece', t: 'seg', l: 'Cododo dans', o: ['chambre', 'salon'], libre: true, si: d => d.lieu === 'cododo' && d.moment !== 'réveil'},
     {k: 'endort', t: 'seg', l: 'Endormissement', o: ['facile', 'difficile'], libre: true, si: d => d.moment === 'couchée' || d.moment === 'endormie' || !d.moment},
     {k: 'puces', t: 'puces', l: 'Précisions', o: ['calme', 'gazouillis', 'grognements', 'soupirs', 'ronflements', 'agitée', 'ralouille', 'pleurs', 'pets', 'respiration forte', 'toux', 'éternuements', 'n’arrive pas à dormir', 'micro-réveils', 'réveillée par nous', 'bercée', 'sucette', 'bruit blanc', 'veilleuse', 'main sur le torse', 'pas de trace de régurgitation', 'traces de régurgitation'], oSi: {'ronflements': d => d.moment === 'endormie', 'pas de trace de régurgitation': d => d.moment === 'réveil', 'traces de régurgitation': d => d.moment === 'réveil'}}
   ],
@@ -747,7 +748,7 @@ function sousTitre(e){
   }
   if (e.type === 'Couche') { if (d.couleur) p.push(d.couleur); if (d.texture) p.push(d.texture); if (d.qui) p.push('changée par ' + d.qui); }
   if (e.type === 'Soins' && d.qui) p.push('par ' + d.qui);
-  if (e.type === 'Dodo') { if (d.lieu) p.push(d.lieu); if (d.endort) p.push('endormissement ' + d.endort); }
+  if (e.type === 'Dodo') { if (d.lieu) p.push(d.lieu + (d.lieu === 'cododo' && d.piece ? ' (' + d.piece + ')' : '')); if (d.endort) p.push('endormissement ' + d.endort); }
   if (e.type === 'Pleurs') { const cs = d.causes || (d.cause ? [d.cause] : []); if (cs.length) p.push('cause : ' + cs.join(', ')); if (d.puces && d.puces.length) p.push('calmée par : ' + d.puces.join(', ')); }
   if ((e.type === 'Pesée' || e.type === 'Santé') && d.lieu) p.push(d.lieu);
   if (d.puces && d.puces.length && e.type !== 'Soins' && e.type !== 'Pleurs' && e.type !== 'Brezza') p.push(d.puces.join(', '));
@@ -1118,7 +1119,12 @@ function droite(m){
 }
 function decalerDebut(m){ const t = ajouterMin(new Date(), m); F.heure = hhmm(t); F.date = isoJour(t); dessiner(); }
 function fixerFin(m){ F.fin = m === 0 ? hhmm(new Date()) : hhmm(ajouterMin(versDate(F.date, F.heure), m)); dessiner(); }
-function choisir(ci, oi){ const c = CHAMPS[F.type][ci], v = c.o[oi]; F.d[c.k] = ((c.t === 'chips1' || c.libre) && F.d[c.k] === v) ? '' : v; dessiner(); }
+function choisir(ci, oi){
+  const c = CHAMPS[F.type][ci], v = c.o[oi];
+  F.d[c.k] = ((c.t === 'chips1' || c.libre) && F.d[c.k] === v) ? '' : v;
+  if (F.type === 'Dodo' && c.k === 'lieu' && F.d.lieu === 'cododo' && !F.d.piece) F.d.piece = estNuit(versDate(F.date, F.heure)) ? 'chambre' : 'salon';
+  dessiner();
+}
 function basculer(ci, oi){ const c = CHAMPS[F.type][ci], v = c.o[oi]; const p = F.d[c.k] || (F.d[c.k] = []); const i = p.indexOf(v); i >= 0 ? p.splice(i, 1) : p.push(v); dessiner(); }
 function choisirReglage(r){ F.reglage = r; lsSet('maya_reglage', r); calculBu(); dessiner(); }
 function ajusterReste(x){ F.reste = Math.max(0, F.reste + x); calculBu(); dessiner(); }
