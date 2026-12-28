@@ -82,7 +82,8 @@
   .actions{flex:1;min-height:132px;max-height:250px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:7px}
   .actions button{border:0;border-radius:16px;padding:2px;font-size:12.5px;color:var(--texte);box-shadow:var(--ombre);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
   .actions button span{font-size:23px;line-height:1.1}
-  .c-Biberon{background:var(--rose-l)} .c-Couche{background:var(--peche)} .c-Dodo{background:var(--lavande)}
+  .c-Biberon{background:var(--rose-l)} .actions button.en-cours{outline:3px solid var(--rose-d);animation:pulse 1.6s ease-in-out infinite}
+  @keyframes pulse{50%{outline-color:transparent}} .c-Couche{background:var(--peche)} .c-Dodo{background:var(--lavande)}
   .c-Régurg{background:var(--jaune)} .c-Pleurs{background:var(--ciel)} .c-Soins{background:var(--menthe)}
   .c-Santé{background:#ffe6e0} body.nuit .c-Santé{background:#4a3236} .c-Pesée{background:var(--card)} .c-Note{background:var(--card)}
   .c-Brezza{background:#f6e6d6} body.nuit .c-Brezza{background:#4a3a31}
@@ -209,6 +210,7 @@
   .btn{flex:1;border:0;border-radius:15px;padding:13px;font-size:16px;font-weight:700;background:var(--rose-d);color:#fff}
   .btn.second{background:var(--bg);color:var(--texte);flex:.6}
   .btn.danger{background:#fbe1e1;color:#c0504d;flex:.6}
+  .btn.debut{background:var(--rose-l);color:var(--rose-d)}
 
   .toast{position:fixed;left:50%;bottom:calc(78px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--texte);color:var(--bg);padding:11px 15px;border-radius:16px;font-size:14px;width:max-content;max-width:90%;box-shadow:var(--ombre);z-index:30;display:none;text-align:center;line-height:1.45}
   .synchro{position:fixed;top:calc(6px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);font-size:12px;color:var(--doux);z-index:30;display:none;background:var(--card);padding:3px 8px;border-radius:10px;box-shadow:var(--ombre)}
@@ -358,7 +360,7 @@ const CHAMPS = {
     {k: 'moment', t: 'seg', l: 'Moment', o: ['couchée', 'endormie', 'réveil', 'éveil']},
     {k: 'lieu', t: 'chips1', l: 'Où', o: ['cododo', 'bras', 'canapé', 'poussette', 'transat'], si: d => d.moment !== 'réveil'},
     {k: 'endort', t: 'seg', l: 'Endormissement', o: ['facile', 'difficile'], libre: true, si: d => d.moment === 'couchée' || d.moment === 'endormie' || !d.moment},
-    {k: 'puces', t: 'puces', l: 'Précisions', o: ['calme', 'gazouillis', 'grognements', 'soupirs', 'ronflements', 'agitée', 'ralouille', 'pleurs', 'pets', 'respiration forte', 'toux', 'éternuements', 'n’arrive pas à dormir', 'micro-réveils', 'réveillée par nous', 'dans les bras', 'bercée', 'sucette', 'bruit blanc', 'veilleuse', 'main sur le torse'], oSi: {'ronflements': d => d.moment === 'endormie'}}
+    {k: 'puces', t: 'puces', l: 'Précisions', o: ['calme', 'gazouillis', 'grognements', 'soupirs', 'ronflements', 'agitée', 'ralouille', 'pleurs', 'pets', 'respiration forte', 'toux', 'éternuements', 'n’arrive pas à dormir', 'micro-réveils', 'réveillée par nous', 'bercée', 'sucette', 'bruit blanc', 'veilleuse', 'main sur le torse', 'pas de trace de régurgitation', 'traces de régurgitation'], oSi: {'ronflements': d => d.moment === 'endormie', 'pas de trace de régurgitation': d => d.moment === 'réveil', 'traces de régurgitation': d => d.moment === 'réveil'}}
   ],
   'Régurg': [
     {k: 'taille', t: 'seg', l: 'Taille', o: ['petite', 'moyenne', 'grande'], def: 'petite'},
@@ -386,7 +388,7 @@ const CHAMPS = {
     {k: 'lieu', t: 'chips1', l: 'Où', o: ['maison', 'sage-femme', 'pédiatre', 'PMI', 'maternité']}
   ],
   'Brezza': [
-    {k: 'puces', t: 'puces', l: 'Actions', o: ['Remplir l’eau', 'Remettre le lait', 'Rinçage entonnoir', 'Détartrage', 'Autres']}
+    {k: 'puces', t: 'puces', l: 'Actions', o: ['Remplir l’eau', 'Remplir le lait', 'Rinçage entonnoir', 'Détartrage', 'Autres']}
   ],
   'Note': [
     {k: 'puces', t: 'puces', l: 'Thème', o: ['balade', 'visite sage-femme', 'visite pédiatre', 'sourires', 'éveil', 'peau à peau', 'temps sur le ventre', 'famille', 'sortie']}
@@ -602,7 +604,8 @@ function rendre(){
   rendreProchain(now);
   rendreEtats(now);
   document.getElementById('recap-accueil').innerHTML = '<div class="titre-recap"><b>Aujourd’hui</b><span>tout le détail ›</span></div>' + recapHTML(auj, S);
-  document.getElementById('actions').innerHTML = BOUTONS.map(t => '<button class="c-' + t + '" onclick="ouvrir(\'' + t + '\')"><span>' + TYPES[t].ic + '</span>' + TYPES[t].nom + '</button>').join('');
+  const enc = bibEnCours();
+  document.getElementById('actions').innerHTML = BOUTONS.map(t => t === 'Biberon' && enc ? '<button class="c-Biberon en-cours" onclick="editer(\'' + enc.id + '\')"><span>▶️</span>Bib en cours</button>' : '<button class="c-' + t + '" onclick="ouvrir(\'' + t + '\')"><span>' + TYPES[t].ic + '</span>' + TYPES[t].nom + '</button>').join('');
   rendreJour(S, now);
   rendreEvol(S);
   rendreReglages();
@@ -618,6 +621,12 @@ function rendreProchain(now){
   const el = document.getElementById('prochain');
   const b = dernier(e => e.type === 'Biberon');
   if (!b) { el.innerHTML = '<div class="grand">Aucun biberon noté</div>'; return; }
+  const enc = bibEnCours();
+  if (enc) {
+    el.innerHTML = '<div class="petit">Commencé à ' + hFr(dt(enc)) + ' · il y a ' + duree(minutes(dt(enc), now)) + '</div><div class="ligne"><div><div class="grand">▶️ Biberon en cours</div><div class="petit">' + ((enc.data || {}).reglage ? 'Réglage ' + enc.data.reglage + ' (≈' + R.brezza[enc.data.reglage] + ' ml)' : '') + '</div></div>' +
+      '<button class="modif" onclick="editer(\'' + enc.id + '\')">✓ Terminer</button></div>';
+    return;
+  }
   const t = dt(b), ec = minutes(t, now), p = planValide(), g = regles(t), nuit = g === R.nuit, sg = suggererBib();
   const fin = Math.max(g.max, p ? minutes(t, p) : 0);
   const pct = m => Math.max(0, Math.min(100, m / fin * 100));
@@ -709,7 +718,7 @@ function titreEntree(e){
   const d = e.data || {};
   const plage = e.fin ? ' · ' + e.heure.replace(':', 'h') + '→' + e.fin.replace(':', 'h') + ' (' + duree(minutes(dt(e), dtFin(e))) + ')' : '';
   switch (e.type) {
-    case 'Biberon': return e.ml + ' ml' + plage;
+    case 'Biberon': return (d.enCours ? '▶️ en cours · réglage ' + (d.reglage || '?') : e.ml + ' ml') + plage;
     case 'Couche': {
       const p = e.pipi === 0 ? '' : e.pipi === 1 ? 'pipi' : e.pipi === 2 ? 'double pipi' : e.pipi + ' pipis';
       const c = d.caca === 'traces' ? 'traces de caca' : CACA_COMPTE.indexOf(d.caca) >= 0 ? d.caca + ' caca' : (e.caca ? 'caca' : '');
@@ -1086,7 +1095,9 @@ function dessiner(){
     else if (c.t === 'num') h += '<div class="ligne-f"><span class="lab">' + c.l + '</span><input type="number" inputmode="decimal" step="' + c.step + '" value="' + esc(d[c.k] == null ? '' : d[c.k]) + '" onchange="F.d.' + c.k + '=this.value"></div>';
   });
   h += '<div class="champ"><input type="text" value="' + esc(d.com || '') + '" oninput="F.d.com=this.value" placeholder="Commentaire…"></div>';
-  h += '<div class="boutons">' + (F.id ? '<button class="btn danger" onclick="supprimer()">Supprimer</button>' : '<button class="btn second" onclick="fermer()">Annuler</button>') + '<button class="btn" onclick="enregistrer()">Enregistrer</button></div>';
+  if (F.type === 'Biberon' && !F.id) h += '<div class="boutons"><button class="btn debut" onclick="enregistrer(\'debut\')">▶️ Début du bib</button><button class="btn" onclick="enregistrer()">Enregistrer</button></div>';
+  else if (F.type === 'Biberon' && F.d.enCours) h += '<div class="boutons"><button class="btn danger" onclick="supprimer()">Supprimer</button><button class="btn second" onclick="enregistrer(\'garder\')">Garder en cours</button><button class="btn" onclick="enregistrer(\'fin\')">✓ Terminer</button></div>';
+  else h += '<div class="boutons">' + (F.id ? '<button class="btn danger" onclick="supprimer()">Supprimer</button>' : '<button class="btn second" onclick="fermer()">Annuler</button>') + '<button class="btn" onclick="enregistrer()">Enregistrer</button></div>';
   const feuille = document.getElementById('feuille'), y = feuille.scrollTop;
   feuille.innerHTML = h;
   feuille.scrollTop = y;
@@ -1130,23 +1141,33 @@ function construireEntree(){
   e.detail = [titreEntree(e), sousTitre(e)].filter(Boolean).join(' · ');
   return e;
 }
-function enregistrer(){
+function enregistrer(mode){
   if (!F.heure) { toast('Indique une heure'); return; }
   if (F.type === 'Pesée' && !(Number(F.d.poids) > 0) && !F.d.taille) { toast('Indique un poids'); return; }
+  if (F.type === 'Biberon') {
+    if (mode === 'debut' || mode === 'garder') F.d.enCours = true;
+    else { delete F.d.enCours; if (mode === 'fin' && !F.fin) F.fin = hhmm(new Date()); }
+  }
   const e = construireEntree();
   if (F.par) lsSet('maya_par', F.par);
   const nouveau = !e.id;
-  let msg = nouveau ? 'Noté ✓' : 'Modifié ✓';
-  if (nouveau && e.type === 'Biberon') {
-    const t = dt(e);
-    const g = regles(t);
-    msg = '🍼 ' + e.ml + ' ml noté · gardez Maya droite 20-30 min 🤱<br>Prochain biberon idéal ' + hFr(ajouterMin(t, g.ideal)) + ' (entre ' + hFr(ajouterMin(t, g.min)) + ' et ' + hFr(ajouterMin(t, g.max)) + ')';
+  let msg = nouveau ? 'Noté ✓' : 'Modifié ✓', long = false;
+  if (e.type === 'Biberon') {
+    const t = dt(e), g = regles(t);
+    const proch = 'Prochain biberon idéal ' + hFr(ajouterMin(t, g.ideal)) + ' (entre ' + hFr(ajouterMin(t, g.min)) + ' et ' + hFr(ajouterMin(t, g.max)) + ')';
+    if (mode === 'debut' || mode === 'garder') msg = '▶️ Biberon en cours depuis ' + hFr(t) + (e.data.reglage ? ' · réglage ' + e.data.reglage : '') + '<br>Touchez « Terminer » sur l’accueil quand elle a fini';
+    else msg = '🍼 ' + e.ml + ' ml ' + (nouveau || mode === 'fin' ? 'noté' : 'modifié') + ' · gardez Maya droite 20-30 min 🤱<br>' + proch;
+    long = true;
   }
   document.getElementById('voile').classList.remove('ouvert'); F = null;
   if (nouveau) { e.id = 'tmp' + Date.now(); E.push(e); } else { E = E.map(x => x.id === e.id ? e : x); }
   rendre();
-  toast(msg, nouveau && e.type === 'Biberon' ? 6000 : 1800);
-  envoyer(nouveau ? {action: 'ajout', entree: e} : {action: 'modif', entree: e});
+  toast(msg, long ? 6000 : 1800);
+  envoyer(nouveau ? {action: 'ajout', entree: e} : {action: 'modif', entree: e, termine: mode === 'fin'});
+}
+function bibEnCours(){
+  const b = dernier(e => e.type === 'Biberon');
+  return b && (b.data || {}).enCours && minutes(dt(b), new Date()) < 240 ? b : null;
 }
 function supprimer(){
   if (!confirm('Supprimer cette entrée ?')) return;
