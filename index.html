@@ -358,7 +358,7 @@ const CHAMPS = {
     {k: 'moment', t: 'seg', l: 'Moment', o: ['couchée', 'endormie', 'réveil', 'éveil']},
     {k: 'lieu', t: 'chips1', l: 'Où', o: ['cododo', 'bras', 'canapé', 'poussette', 'transat'], si: d => d.moment !== 'réveil'},
     {k: 'endort', t: 'seg', l: 'Endormissement', o: ['facile', 'difficile'], libre: true, si: d => d.moment === 'couchée' || d.moment === 'endormie' || !d.moment},
-    {k: 'puces', t: 'puces', l: 'Précisions', o: ['calme', 'gazouillis', 'agitée', 'ralouille', 'pleurs', 'pets', 'respiration forte', 'toux', 'éternuements', 'n’arrive pas à dormir', 'micro-réveils', 'réveillée par nous', 'dans les bras', 'bercée', 'sucette', 'bruit blanc', 'veilleuse', 'main sur le torse']}
+    {k: 'puces', t: 'puces', l: 'Précisions', o: ['calme', 'gazouillis', 'grognements', 'soupirs', 'ronflements', 'agitée', 'ralouille', 'pleurs', 'pets', 'respiration forte', 'toux', 'éternuements', 'n’arrive pas à dormir', 'micro-réveils', 'réveillée par nous', 'dans les bras', 'bercée', 'sucette', 'bruit blanc', 'veilleuse', 'main sur le torse'], oSi: {'ronflements': d => d.moment === 'endormie'}}
   ],
   'Régurg': [
     {k: 'taille', t: 'seg', l: 'Taille', o: ['petite', 'moyenne', 'grande'], def: 'petite'},
@@ -888,6 +888,70 @@ function contexteClaude(){
   return L.join('\n');
 }
 
+/* ---------- Ce téléphone : identité, écran, notifications ---------- */
+const PREFS_DEFAUT = {rappel: true, avance: 15, max: true, nuit: true, types: {Biberon: true, Couche: false, Soins: false, 'Santé': true, 'Régurg': false, Pleurs: false, Dodo: false, Brezza: false, Note: false}};
+let NOTIFS = null, TEL = null;
+function prefsDe(qui){
+  const p = NOTIFS && NOTIFS.personnes && NOTIFS.personnes[qui] ? NOTIFS.personnes[qui].prefs : PREFS_DEFAUT;
+  return JSON.parse(JSON.stringify(p));
+}
+function ouvrirTelephone(){
+  const qui = lsGet('maya_par', '');
+  TEL = {qui: qui, prefs: prefsDe(qui)};
+  F = {tel: true};
+  dessinerTel();
+  document.getElementById('voile').classList.add('ouvert');
+  if (DEMO) return;
+  fetch(API + '?action=notifsGet&pin=' + encodeURIComponent(pin())).then(r => r.json()).then(r => {
+    if (r && r.ok) { NOTIFS = r.notifs; if (F && F.tel) { TEL.prefs = prefsDe(TEL.qui); dessinerTel(); } }
+  }).catch(() => {});
+}
+function seg(valeurs, actuelle, action){
+  return '<div class="segment">' + valeurs.map(v => '<button class="' + (actuelle === v[0] ? 'on' : '') + '" onclick="' + action + '(\'' + v[0] + '\')">' + v[1] + '</button>').join('') + '</div>';
+}
+function dessinerTel(){
+  const th = theme(), p = TEL.prefs;
+  const canal = TEL.qui && NOTIFS && NOTIFS.personnes && NOTIFS.personnes[TEL.qui] ? NOTIFS.personnes[TEL.qui].canal : '';
+  let h = '<div class="tete"><b>📱 Ce téléphone</b><button class="x" onclick="fermer()" aria-label="Fermer">✕</button></div>';
+  h += '<div class="ligne-f"><span class="lab">Téléphone de</span>' + seg(CFG.parents.map(x => [x, x]), TEL.qui, 'telQui') + '</div>';
+  h += '<div class="ligne-f"><span class="lab">Écran</span>' + seg([['auto', 'Auto'], ['clair', 'Clair'], ['sombre', 'Sombre']], th.mode, 'telTheme') + '</div>';
+  if (th.mode === 'auto') h += '<div class="trio deux-c" style="margin:0 0 8px">' + caseR('Sombre à partir de', 'theme.debut', th.debut + 'h') + caseR('Jusqu’à', 'theme.fin', th.fin + 'h') + '</div>';
+  h += '<div class="lab" style="margin-top:6px;font-size:14px;color:var(--texte)">🔔 Notifications (appli ntfy)</div>';
+  h += '<div class="ligne-f"><span class="lab">Rappel biberon</span>' + seg([['1', 'Oui'], ['0', 'Non']], p.rappel ? '1' : '0', 'telRappel') + '</div>';
+  if (p.rappel) h += '<div class="ligne-f"><span class="lab">Prévenir avant</span><div class="stepper" style="flex:1"><button onclick="telAvance(-5)">−</button><input type="text" readonly value="' + (p.avance ? p.avance + ' min' : 'à l’heure') + '"><button onclick="telAvance(5)">+</button></div></div>';
+  h += '<div class="ligne-f"><span class="lab">Rappel à l’heure max</span>' + seg([['1', 'Oui'], ['0', 'Non']], p.max ? '1' : '0', 'telMax') + '</div>';
+  h += '<div class="ligne-f"><span class="lab">Rappels la nuit</span>' + seg([['1', 'Oui'], ['0', 'Non']], p.nuit ? '1' : '0', 'telNuit') + '</div>';
+  h += '<div class="champ"><span class="lab">Quand l’autre parent note</span><div class="puces">' +
+    Object.keys(PREFS_DEFAUT.types).map(k => '<button class="puce' + (p.types[k] ? ' on' : '') + '" onclick="telType(\'' + k + '\')">' + (TYPES[k] ? TYPES[k].ic + ' ' + (k === 'Régurg' ? 'Régurgitation' : TYPES[k].nom) : k) + '</button>').join('') + '</div></div>';
+  if (canal) h += '<div class="champ"><span class="lab">Canal à ajouter dans ntfy</span><div style="display:flex;gap:6px"><input type="text" readonly value="' + esc(canal) + '" style="font-size:13px"><button class="puce" onclick="copierCanal(\'' + esc(canal) + '\')">Copier</button><button class="puce" onclick="testerNotif()">Tester</button></div></div>';
+  else if (TEL.qui) h += '<div class="aide" style="margin-bottom:8px">Enregistre une première fois pour obtenir ton canal ntfy.</div>';
+  h += '<div class="boutons"><button class="btn second" onclick="fermer()">Fermer</button><button class="btn" onclick="sauverTel()">Enregistrer</button></div>';
+  const f = document.getElementById('feuille'), y = f.scrollTop;
+  f.innerHTML = h; f.scrollTop = y;
+}
+function telQui(x){ TEL.qui = x; TEL.prefs = prefsDe(x); lsSet('maya_par', x); dessinerTel(); }
+function telTheme(m){ const th = theme(); th.mode = m; lsSet('maya_theme', JSON.stringify(th)); rendre(); dessinerTel(); }
+function telRappel(v){ TEL.prefs.rappel = v === '1'; dessinerTel(); }
+function telMax(v){ TEL.prefs.max = v === '1'; dessinerTel(); }
+function telNuit(v){ TEL.prefs.nuit = v === '1'; dessinerTel(); }
+function telAvance(d){ TEL.prefs.avance = Math.max(0, Math.min(60, (TEL.prefs.avance || 0) + d)); dessinerTel(); }
+function telType(k){ TEL.prefs.types[k] = !TEL.prefs.types[k]; dessinerTel(); }
+function copierCanal(c){ try { navigator.clipboard.writeText(c).then(() => toast('Canal copié ✓')); } catch (e) { toast(c, 6000); } }
+function sauverTel(){
+  if (!TEL.qui) { toast('Choisis à qui est ce téléphone'); return; }
+  lsSet('maya_par', TEL.qui);
+  if (DEMO) { toast('Enregistré ✓ (démo)'); return; }
+  fetch(API, {method: 'POST', body: JSON.stringify({action: 'notifsSet', personne: TEL.qui, prefs: TEL.prefs, url: location.href.split('#')[0], pin: pin()})})
+    .then(r => r.json()).then(r => {
+      if (r && r.ok) { NOTIFS = r.notifs; toast('Enregistré ✓'); if (F && F.tel) dessinerTel(); }
+      else toast('⚠️ ' + ((r && r.erreur) || 'Erreur') + (r && /inconnue/i.test(r.erreur || '') ? ' : mets à jour Code.gs' : ''), 5000);
+    }).catch(() => toast('⚠️ Pas de connexion', 4000));
+}
+function testerNotif(){
+  if (DEMO) return;
+  fetch(API, {method: 'POST', body: JSON.stringify({action: 'notifTest', personne: TEL.qui, pin: pin()})}).then(r => r.json()).then(r => toast(r && r.ok ? 'Notification envoyée 🔔' : '⚠️ ' + ((r && r.erreur) || 'Erreur'), 4000)).catch(() => toast('⚠️ Pas de connexion'));
+}
+
 /* ---------- réglages ---------- */
 let reglagesEnAttente = false, reglagesT = null;
 function caseR(label, chemin, txt){
@@ -909,8 +973,8 @@ function rendreReglages(){
     '<div class="carte"><div class="tete-r"><h2>🎯 Lait par jour</h2><div class="segment">' + [['auto', 'Auto'], ['manuel', 'Fixé']].map(x => '<button class="' + (R.objectif.mode === x[0] ? 'on' : '') + '" onclick="modeObjectif(\'' + x[0] + '\')">' + x[1] + '</button>').join('') + '</div></div><div class="trio">' +
       (R.objectif.mode === 'manuel' ? caseR('Objectif min', 'obj.min', R.objectif.min) + caseR('Objectif max', 'obj.max', R.objectif.max) + caseR('Limite haute', 'obj.limite', R.objectif.limite)
         : (objAuto ? ['Objectif min', 'Objectif max', 'Limite haute'].map((l, i) => '<div class="case"><small>' + l + '</small><b style="display:block;padding:3px 0">' + [objAuto.min, objAuto.max, objAuto.limite][i] + ' ml</b></div>').join('') : '<div class="case" style="grid-column:span 3"><small>Calcul du jour</small><b>—</b></div>')) + '</div></div>' +
-    '<div class="carte"><div class="trio deux-c" style="margin:0">' + caseR('⚖️ Prise de poids', 'prise', R.prise ? R.prise + ' g/j' : 'Auto' + (vAuto ? ' ' + Math.round(vAuto) + ' g/j' : '')) + caseR('🌗 Écran de ce téléphone', 'theme.mode', {auto: 'Auto', clair: 'Clair', sombre: 'Sombre'}[th.mode]) + '</div>' +
-    (th.mode === 'auto' ? '<div class="trio deux-c">' + caseR('Sombre à partir de', 'theme.debut', th.debut + 'h') + caseR('Jusqu’à', 'theme.fin', th.fin + 'h') + '</div>' : '') + '</div>';
+    '<div class="carte"><div class="trio deux-c" style="margin:0">' + caseR('⚖️ Prise de poids', 'prise', R.prise ? R.prise + ' g/j' : 'Auto' + (vAuto ? ' ' + Math.round(vAuto) + ' g/j' : '')) +
+    '<button class="case" style="border:0;font:inherit;color:var(--texte)" onclick="ouvrirTelephone()"><small>📱 Ce téléphone</small><b style="display:block;padding:3px 0">' + (lsGet('maya_par', '') || 'À régler') + ' · écran, notifs ›</b></button></div></div>';
 }
 function modeObjectif(m){
   const o = R.objectif;
@@ -933,7 +997,7 @@ function changerReglage(chemin, sens){
     const th = theme();
     if (b === 'mode') { const m = ['auto', 'clair', 'sombre']; th.mode = m[(m.indexOf(th.mode) + (sens > 0 ? 1 : 2)) % 3]; }
     else th[b] = (th[b] + sens + 24) % 24;
-    lsSet('maya_theme', JSON.stringify(th)); rendre(); return;
+    lsSet('maya_theme', JSON.stringify(th)); rendre(); if (F && F.tel) dessinerTel(); return;
   }
   if (b) {
     const g = R[a]; g[b] = Math.max(60, Math.min(600, g[b] + sens * 15));
@@ -1017,7 +1081,7 @@ function dessiner(){
     else if (c.t === 'seg') h += '<div class="ligne-f"><span class="lab">' + c.l + '</span><div class="segment">' + c.o.map((o, oi) => '<button class="' + (String(d[c.k]) === o ? 'on' : '') + '" onclick="choisir(' + ci + ',' + oi + ')">' + esc(o) + '</button>').join('') + '</div></div>';
     else if (c.t === 'chips1' || c.t === 'puces') {
       const actif = o => c.t === 'chips1' ? d[c.k] === o : (d[c.k] || []).indexOf(o) >= 0;
-      h += '<div class="champ"><span class="lab">' + c.l + '</span><div class="puces">' + c.o.map((o, oi) => '<button class="puce' + (actif(o) ? ' on' : '') + '" onclick="' + (c.t === 'chips1' ? 'choisir' : 'basculer') + '(' + ci + ',' + oi + ')">' + esc(o) + '</button>').join('') + '</div></div>';
+      h += '<div class="champ"><span class="lab">' + c.l + '</span><div class="puces">' + c.o.map((o, oi) => (c.oSi && c.oSi[o] && !c.oSi[o](d)) ? '' : '<button class="puce' + (actif(o) ? ' on' : '') + '" onclick="' + (c.t === 'chips1' ? 'choisir' : 'basculer') + '(' + ci + ',' + oi + ')">' + esc(o) + '</button>').join('') + '</div></div>';
     }
     else if (c.t === 'num') h += '<div class="ligne-f"><span class="lab">' + c.l + '</span><input type="number" inputmode="decimal" step="' + c.step + '" value="' + esc(d[c.k] == null ? '' : d[c.k]) + '" onchange="F.d.' + c.k + '=this.value"></div>';
   });
@@ -1051,6 +1115,7 @@ function calculBu(){ if (F.reglage) F.bu = Math.max(0, R.brezza[F.reglage] - F.r
 
 function construireEntree(){
   const t = F.type, d = JSON.parse(JSON.stringify(F.d));
+  CHAMPS[t].forEach(c => { if (c.oSi && Array.isArray(d[c.k])) d[c.k] = d[c.k].filter(o => !c.oSi[o] || c.oSi[o](d)); });
   Object.keys(d).forEach(k => { if (d[k] === '' || d[k] == null || (Array.isArray(d[k]) && !d[k].length)) delete d[k]; });
   const e = {id: F.id, type: t, date: F.date, heure: F.heure, fin: aFin(t, d) ? F.fin : '', par: F.par, data: d, ml: '', pipi: '', caca: '', poids: '', regurg: ''};
   if (t === 'Biberon') {
