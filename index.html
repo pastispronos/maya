@@ -176,7 +176,9 @@
   /* fenêtres */
   .voile{position:fixed;inset:0;background:rgba(60,30,45,.35);z-index:10;display:none;align-items:flex-end;justify-content:center}
   .voile.ouvert{display:flex}
-  .feuille{background:var(--card);width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));max-height:calc(100dvh - env(safe-area-inset-top) - 6px);overflow:auto;animation:monte .2s ease-out}
+  .feuille{background:var(--card);width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));max-height:calc(100% - env(safe-area-inset-top) - 6px);overflow:auto;animation:monte .2s ease-out}
+  .feuille textarea.com{min-height:38px;max-height:140px;resize:none;line-height:1.35;padding:8px 10px}
+  body.clavier .feuille{padding-bottom:12px}
   @keyframes monte{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
   .tete{display:flex;align-items:center;gap:8px;margin-bottom:8px}
   .tete b{font-size:18px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1095,13 +1097,14 @@ function dessiner(){
     }
     else if (c.t === 'num') h += '<div class="ligne-f"><span class="lab">' + c.l + '</span><input type="number" inputmode="decimal" step="' + c.step + '" value="' + esc(d[c.k] == null ? '' : d[c.k]) + '" onchange="F.d.' + c.k + '=this.value"></div>';
   });
-  h += '<div class="champ"><input type="text" value="' + esc(d.com || '') + '" oninput="F.d.com=this.value" placeholder="Commentaire…"></div>';
+  h += '<div class="champ"><textarea class="com" rows="1" oninput="F.d.com=this.value;grandir(this)" placeholder="Commentaire…">' + esc(d.com || '') + '</textarea></div>';
   if (F.type === 'Biberon' && !F.id) h += '<div class="boutons"><button class="btn debut" onclick="enregistrer(\'debut\')">▶️ Début du bib</button><button class="btn" onclick="enregistrer()">Enregistrer</button></div>';
   else if (F.type === 'Biberon' && F.d.enCours) h += '<div class="boutons"><button class="btn danger" onclick="supprimer()">Supprimer</button><button class="btn second" onclick="enregistrer(\'garder\')">Garder en cours</button><button class="btn" onclick="enregistrer(\'fin\')">✓ Terminer</button></div>';
   else h += '<div class="boutons">' + (F.id ? '<button class="btn danger" onclick="supprimer()">Supprimer</button>' : '<button class="btn second" onclick="fermer()">Annuler</button>') + '<button class="btn" onclick="enregistrer()">Enregistrer</button></div>';
   const feuille = document.getElementById('feuille'), y = feuille.scrollTop;
   feuille.innerHTML = h;
   feuille.scrollTop = y;
+  const com = feuille.querySelector('textarea.com'); if (com) grandir(com);
 }
 function champBrezza(){
   return '<div class="champ"><span class="lab">Réglage Baby Brezza' + (F.reglage ? ' · ≈ ' + R.brezza[F.reglage] + ' ml dans le biberon' : '') + '</span><div class="puces">' +
@@ -1259,6 +1262,20 @@ try { const c = JSON.parse(lsGet('maya_cache', 'null')); if (c && !DEMO) { E = (
 rendre();
 charger();
 setInterval(() => { if (!F) charger(); }, 60000);
+// Clavier iPhone : la fenêtre et l'écran suivent la partie visible pour que le champ saisi reste visible
+function grandir(el){ el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 140) + 'px'; }
+function ajusterClavier(){
+  const vv = window.visualViewport; if (!vv) return;
+  const voile = document.getElementById('voile'), clavier = vv.height < window.innerHeight - 120;
+  document.body.classList.toggle('clavier', clavier);
+  voile.style.top = vv.offsetTop + 'px'; voile.style.height = vv.height + 'px'; voile.style.bottom = 'auto';
+  document.body.style.height = clavier ? vv.height + 'px' : '';
+}
+if (window.visualViewport) { visualViewport.addEventListener('resize', ajusterClavier); visualViewport.addEventListener('scroll', ajusterClavier); }
+document.addEventListener('focusin', e => {
+  if (e.target.matches('#feuille input[type=text], #feuille input[type=number], #feuille textarea, #q')) setTimeout(() => e.target.scrollIntoView({block: 'center', behavior: 'smooth'}), 350);
+});
+document.addEventListener('focusout', () => setTimeout(ajusterClavier, 100));
 setInterval(() => { if (!F) rendre(); }, 30000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !F) charger(); });
 </script>
