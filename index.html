@@ -139,6 +139,10 @@
   .reg h2{margin:0 0 5px;font-size:14.5px}
   .tete-r{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
   .tete-r h2{margin:0}
+  .pas-mini{display:flex;align-items:center;gap:4px}
+  .pas-mini small{font-size:11px;color:var(--doux);margin-right:2px}
+  .pas-mini b{min-width:30px;text-align:center;font-size:14.5px}
+  .pas-mini button{border:0;width:26px;height:26px;border-radius:9px;background:var(--rose-l);color:var(--rose-d);font-size:17px;font-weight:700;line-height:1}
   .tete-r .segment{width:130px;padding:2px} .tete-r .segment button{padding:4px 2px;font-size:13px}
   .reg .carte{padding:10px 12px}
   .trio{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
@@ -308,6 +312,8 @@ const DEFAUT = {
   nuitDebut: 21, nuitFin: 7,
   prise: 0,                                   // g/jour pour estimer le poids (0 = auto, d'après les pesées)
   objectif: {mode: 'auto', min: 500, max: 600, limite: 650},
+  bibMax: 120,                                // réglage Brezza maximum par biberon (pédiatre 29/12)
+  consigne: 0,
   brezza: {60: 65, 90: 100, 120: 135, 150: 165, 180: 195, 210: 230, 240: 260}
 };
 function fusion(r){
@@ -316,6 +322,8 @@ function fusion(r){
     ['jour', 'nuit'].forEach(k => { if (r[k]) ['min', 'ideal', 'max'].forEach(x => { if (+r[k][x] > 0) o[k][x] = +r[k][x]; }); });
     ['nuitDebut', 'nuitFin', 'prise'].forEach(k => { if (r[k] != null && !isNaN(+r[k])) o[k] = +r[k]; });
     if (r.brezza) Object.keys(o.brezza).forEach(k => { if (+r.brezza[k] > 0) o.brezza[k] = +r.brezza[k]; });
+    if (+r.bibMax > 0) o.bibMax = +r.bibMax;
+    if (+r.consigne > 0) o.consigne = +r.consigne;
     if (r.objectif) { o.objectif.mode = r.objectif.mode === 'manuel' ? 'manuel' : 'auto'; if (+r.objectif.min > 0) o.objectif.min = +r.objectif.min; if (+r.objectif.max > 0) o.objectif.max = +r.objectif.max; if (+r.objectif.limite > 0) o.objectif.limite = +r.objectif.limite; }
     else o.prise = 0;   // passage au calcul automatique
   }
@@ -356,7 +364,7 @@ const CHAMPS = {
     {k: 'couleur', t: 'chips1', l: 'Couleur', o: ['jaune', 'vert-jaune', 'vert', 'marron', 'noir'], si: d => d.caca && d.caca !== 'non'},
     {k: 'texture', t: 'chips1', l: 'Texture', o: ['liquide', 'mou', 'grumeleux', 'moulé', 'dur'], si: d => d.caca && d.caca !== 'non'},
     {k: 'qui', t: 'chips1', l: 'Changée par', o: ['papa', 'maman']},
-    {k: 'puces', t: 'puces', l: 'Précisions', o: ['débordement', 'change body', 'change grenouillère', 'crème', 'rougeurs', 'pets', 'massage + pédalage', 'tigre sur la branche', 'pleurs au change']}
+    {k: 'puces', t: 'puces', l: 'Précisions', o: ['débordement', 'change body', 'change grenouillère', 'crème', 'rougeurs', 'pets', 'massage + pédalage', 'tigre sur la branche', 'pleurs au change', 'ongles des pieds', 'ongles des mains']}
   ],
   'Dodo': [
     {k: 'moment', t: 'seg', l: 'Moment', o: ['couchée', 'endormie', 'réveil', 'éveil']},
@@ -375,7 +383,7 @@ const CHAMPS = {
     {k: 'puces', t: 'puces', l: 'Calmée par', o: ['bras', 'sucette', 'bercer', 'tigre', 'peau à peau', 'main sur le torse', 'bruit blanc', 'biberon', 'massage', 'rien']}
   ],
   'Soins': [
-    {k: 'puces', t: 'puces', l: 'Soins faits', o: ['Vitamine D', 'Nombril', 'Yeux', 'Nez', 'Visage', 'Mains', 'Oreilles', 'Bain', 'Crème siège', 'Sérum phy', 'Ongles', 'Massage']},
+    {k: 'puces', t: 'puces', l: 'Soins faits', o: ['Vitamine D', 'Nombril', 'Yeux', 'Nez', 'Visage', 'Mains', 'Oreilles', 'Bain', 'Crème siège', 'Huile (mains)', 'Sérum phy', 'Ongles des pieds', 'Ongles des mains', 'Massage']},
     {k: 'qui', t: 'chips1', l: 'Faits par', o: ['papa', 'maman']}
   ],
   'Santé': [
@@ -583,9 +591,11 @@ function suggererBib(){
   if (pu.indexOf('réclame encore beaucoup') >= 0) { ml += 15; raisons.push('elle réclamait encore beaucoup'); }
   else if (pu.indexOf('réclame encore un peu') >= 0) { ml += 10; raisons.push('elle réclamait encore un peu'); }
   if (b.regurg === 'moyenne' || b.regurg === 'grande') { ml -= 10; raisons.push('régurgitation ' + b.regurg + ' au dernier'); }
+  if (R.consigne) ml = Math.max(ml, base);   // pédiatre : suivre sa faim, jusqu'au maximum par biberon
   ml = Math.max(30, Math.min(260, ml));
   const regs = Object.keys(R.brezza).map(Number).sort((a, c) => a - c);
-  const reglage = regs.find(r => R.brezza[r] >= ml - 5) || regs[regs.length - 1];
+  let reglage = regs.find(r => R.brezza[r] >= ml - 5) || regs[regs.length - 1];
+  if (R.bibMax && reglage > R.bibMax) { reglage = R.bibMax; ml = Math.min(ml, R.brezza[R.bibMax]); raisons.push('réglage ' + R.bibMax + ' au maximum (pédiatre)'); }
   return {t: t, ml: Math.round(ml / 5) * 5, reglage: reglage, vol: R.brezza[reglage], raisons: raisons};
 }
 function planValide(){
@@ -634,16 +644,17 @@ function rendreProchain(now){
   const fin = Math.max(g.max, p ? minutes(t, p) : 0);
   const pct = m => Math.max(0, Math.min(100, m / fin * 100));
   const H = m => hFr(ajouterMin(t, m));
+  const tard = R.consigne ? 'si elle dort, on attend' : 'au plus tard ' + H(g.max), tardM = R.consigne ? 'Si elle dort, on la laisse dormir' : 'Au plus tard ' + H(g.max);
   let grand, petit;
   if (p) {
     const reste = minutes(now, p);
     grand = 'Prévu à ' + hFr(p);
     petit = (reste >= 0 ? 'dans ' + duree(reste) : 'depuis ' + duree(-reste)) + '';
-  } else if (ec < g.min) { grand = 'Prochain vers ' + H(g.ideal); petit = 'Possible dès ' + H(g.min) + ' · au plus tard ' + H(g.max); }
-  else if (ec < g.ideal - 15) { grand = 'Possible si elle réclame'; petit = 'Idéal ' + H(g.ideal) + ' · au plus tard ' + H(g.max); }
-  else if (ec <= g.ideal + 15) { grand = "C'est le bon moment 🍼"; petit = 'Au plus tard ' + H(g.max); }
-  else if (ec <= g.max) { grand = 'Au plus tard ' + H(g.max); petit = 'dans ' + duree(g.max - ec); }
-  else { grand = 'Au-delà de ' + hDuree(g.max); petit = nuit ? 'La nuit, souple si elle dort bien' : 'Proposez-lui le biberon'; }
+  } else if (ec < g.min) { grand = 'Prochain vers ' + H(g.ideal); petit = 'Possible dès ' + H(g.min) + ' · ' + tard; }
+  else if (ec < g.ideal - 15) { grand = 'Possible si elle réclame'; petit = 'Idéal ' + H(g.ideal) + ' · ' + tard; }
+  else if (ec <= g.ideal + 15) { grand = "C'est le bon moment 🍼"; petit = tardM; }
+  else if (ec <= g.max) { if (R.consigne) { grand = 'Dès qu’elle réclame 🍼'; petit = tardM; } else { grand = tardM; petit = 'dans ' + duree(g.max - ec); } }
+  else { grand = 'Au-delà de ' + hDuree(g.max); petit = R.consigne ? 'Si elle dort, on la laisse dormir (pédiatre)' : (nuit ? 'La nuit, souple si elle dort bien' : 'Proposez-lui le biberon'); }
   if (nuit) petit += ' · 🌙 règles de nuit';
   el.innerHTML =
     '<div class="petit">Dernier biberon ' + hFr(t) + ' · ' + b.ml + ' ml · il y a ' + duree(ec) + '</div>' +
@@ -692,9 +703,10 @@ function conseils(now, S){
     if (h >= 72) c.push(['alerte', '💩', 'Pas de caca depuis ' + Math.floor(h) + 'h : à signaler à la sage-femme ou au médecin, plus vite si ventre dur ou gonflé, vomissements ou refus de boire.']);
     else if (h >= 48) c.push(['', '💩', 'Pas de caca depuis ' + Math.floor(h) + 'h : massage du ventre et pédalage peuvent aider.']);
   }
-  if (o && j && j.ml > o.limite) c.push(['alerte', '🍼', j.ml + ' ml : limite haute (' + o.limite + ' ml) dépassée de ' + (j.ml - o.limite) + ' ml. Pas besoin de finir les biberons ; si elle réclame encore, essayer d’abord rot, câlin ou sucette, puis de petits volumes. Si ça se répète plusieurs jours, en parler à la sage-femme.']);
+  if (o && j && j.ml > o.limite) c.push(['alerte', '🍼', j.ml + ' ml : au-dessus de la limite haute calculée (' + o.limite + ' ml). Le pédiatre (29/12) valide un biberon réglage ' + (R.bibMax || 120) + ' (≈' + R.brezza[R.bibMax || 120] + ' ml préparés) selon sa faim, avec 4h minimum entre deux : si elle finit le biberon, c’est normal ; on ne prépare pas plus grand et on ne rapproche pas les biberons.']);
   else if (o && j && j.ml > o.max) c.push(['', '🍼', j.ml + ' ml : au-dessus de l’objectif mais sous la limite (' + o.limite + ' ml). C’est correct si elle est bien ; pas besoin de finir les biberons, surtout si elle régurgite.']);
-  if (j && j.regurg >= 3) c.push(['', '🤮', j.regurg + ' régurgitations aujourd’hui : rot au milieu du biberon et 20-30 min bien droite après.']);
+  const grosses = E.filter(e => e.date === auj && (e.type === 'Biberon' || e.type === 'Régurg') && (e.regurg === 'moyenne' || e.regurg === 'grande')).length;
+  if (grosses >= 2) c.push(['', '🤮', grosses + ' régurgitations moyennes ou grandes aujourd’hui (le pédiatre : les petites sont sans souci). Rot au milieu du biberon, 20-30 min bien droite après ; si ça continue, le noter pour le rendez-vous du 11/01.']);
   if (o && o.alertes) o.alertes.forEach(a => c.push(['alerte', '⚠️', a]));
   return c.map(x => '<div class="conseil ' + x[0] + '"><span>' + x[1] + '</span><span>' + esc(x[2]) + '</span></div>').join('');
 }
@@ -884,6 +896,7 @@ function contexteClaude(){
   const b = dernier(e => e.type === 'Biberon');
   if (b) { const g = regles(dt(b)); L.push('Dernier biberon : ' + jourCourt(b.date) + ' ' + hFr(dt(b)) + ', ' + b.ml + ' ml. Prochain selon les règles : idéal ' + hFr(ajouterMin(dt(b), g.ideal)) + ', possible dès ' + hFr(ajouterMin(dt(b), g.min)) + ', au plus tard ' + hFr(ajouterMin(dt(b), g.max)) + '.'); }
   const p = planValide(); if (p) L.push('Prochain biberon prévu par les parents : ' + hFr(p) + '.');
+  L.push('Consignes en vigueur : ' + (R.consigne ? 'pédiatre du 29/12 : ' : '') + hDuree(R.jour.min) + ' minimum entre deux biberons, biberon réglage Brezza ' + (R.bibMax || '?') + ' au maximum (≈' + R.brezza[R.bibMax || 120] + ' ml préparés, elle peut le finir)' + (R.consigne ? ', on ne la réveille pas pour manger' : '') + '.');
   const ob = objectif(auj); if (ob) L.push('Besoins estimés aujourd’hui : objectif ' + ob.min + '-' + ob.max + ' ml, limite haute ' + ob.limite + ' ml (' + (ob.mode === 'manuel' ? 'fixés à la main par les parents' : 'calcul auto, fiabilité ' + ob.confiance) + '). ' + (ob.details || []).concat(ob.alertes || []).join(' ; ') + '.');
   L.push('', 'RÉCAP PAR JOUR (écart = moyenne entre débuts de biberons ; ≈ = poids estimé) :');
   Object.keys(S).sort().forEach(k => {
@@ -980,7 +993,7 @@ function rendreReglages(){
     (k === 'nuit' ? '<div class="trio deux-c">' + caseR('Nuit à partir de', 'nuitDebut', R.nuitDebut + 'h') + caseR('Jusqu’à', 'nuitFin', R.nuitFin + 'h') + '</div>' : '') + '</div>';
   el.innerHTML =
     bloc('jour', '☀️ Écart entre biberons · journée') + bloc('nuit', '🌙 Écart entre biberons · nuit') +
-    '<div class="carte"><h2>🍼 Baby Brezza · ml réels</h2><div class="brezza-g">' +
+    '<div class="carte"><div class="tete-r"><h2>🍼 Brezza · ml réels</h2><div class="pas-mini"><small>max / bib</small><button onclick="changerBibMax(-1)">−</button><b>' + R.bibMax + '</b><button onclick="changerBibMax(1)">+</button></div></div><div class="brezza-g">' +
     Object.keys(R.brezza).map(k => '<label>' + k + '<input type="number" inputmode="numeric" value="' + R.brezza[k] + '" onchange="changerBrezza(' + k + ',this.value)"></label>').join('') + '</div></div>' +
     '<div class="carte"><div class="tete-r"><h2>🎯 Lait par jour</h2><div class="segment">' + [['auto', 'Auto'], ['manuel', 'Fixé']].map(x => '<button class="' + (R.objectif.mode === x[0] ? 'on' : '') + '" onclick="modeObjectif(\'' + x[0] + '\')">' + x[1] + '</button>').join('') + '</div></div><div class="trio">' +
       (R.objectif.mode === 'manuel' ? caseR('Objectif min', 'obj.min', R.objectif.min) + caseR('Objectif max', 'obj.max', R.objectif.max) + caseR('Limite haute', 'obj.limite', R.objectif.limite)
@@ -1020,6 +1033,7 @@ function changerReglage(chemin, sens){
   else R[a] = (R[a] + sens + 24) % 24;
   sauverReglages();
 }
+function changerBibMax(s){ const regs = Object.keys(R.brezza).map(Number).sort((a, b) => a - b); const i = Math.max(0, Math.min(regs.length - 1, regs.indexOf(R.bibMax) + s)); R.bibMax = regs[i]; sauverReglages(); }
 function changerBrezza(k, v){ const n = Math.round(+v); if (n > 0 && n < 400) { R.brezza[k] = n; sauverReglages(); } else rendre(); }
 function sauverReglages(){
   lsSet('maya_reglages', JSON.stringify(R));
@@ -1220,6 +1234,14 @@ function pin(){ return lsGet('maya_pin', '') || CODE; }
 function montrerPin(){ document.getElementById('ecran-pin').style.display = 'flex'; setTimeout(() => document.getElementById('pin').focus(), 100); }
 function validerPin(){ const v = document.getElementById('pin').value.trim(); if (!v) return; lsSet('maya_pin', v); document.getElementById('ecran-pin').style.display = 'none'; charger(); }
 function synchro(on){ document.getElementById('synchro').style.display = on ? 'block' : 'none'; }
+// Consultation pédiatre du 29/12 : 4h minimum entre deux biberons, on ne la réveille pas, 120 maximum par biberon
+function appliquerConsignePediatre(){
+  R.jour = {min: 240, ideal: 240, max: 300};
+  R.nuit = {min: 240, ideal: 240, max: 360};
+  R.bibMax = 120; R.consigne = 20261229;
+  sauverReglages();
+  toast('Réglages mis à jour selon le pédiatre (29/12) : 4h minimum, biberon réglage 120 au maximum', 5000);
+}
 function recevoir(r){
   synchro(false);
   if (!r || !r.ok) {
@@ -1228,6 +1250,7 @@ function recevoir(r){
   }
   E = (r.entrees || []).map(norm); PLAN = r.plan || null;
   if (r.reglages && !reglagesEnAttente) { R = fusion(r.reglages); lsSet('maya_reglages', JSON.stringify(R)); }
+  if (R.consigne < 20261229 && !reglagesEnAttente) appliquerConsignePediatre();
   lsSet('maya_cache', JSON.stringify({entrees: E, plan: PLAN}));
   if (!F) rendre();
 }
