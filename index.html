@@ -667,10 +667,16 @@ function rendreProchain(now){
     (sg ? '<div class="sugg" onclick="toast(\'' + esc(sg.raisons.length ? sg.raisons.join(' · ') : 'Moyenne des derniers biberons et objectif du jour').replace(/'/g, '’') + '\', 4000)">💡 Suggestion : ' + (Math.abs(minutes(ajouterMin(t, g.ideal), sg.t)) > 5 ? 'vers ' + hFr(sg.t) + ' · ' : '') + 'environ ' + sg.ml + ' ml → réglage ' + sg.reglage + ' (≈' + sg.vol + ' ml) <span>ⓘ</span></div>' : '');
 }
 
+// Soins à faire chaque jour pour valider la pastille
+const SOINS_REQUIS = [['Vitamine D', /vitamine\s*d/i], ['Visage', /visage/i], ['Nez', /\bnez\b/i], ['Nombril', /nombril|cordon/i]];
+function soinsDuJour(iso){
+  const txt = E.filter(e => e.date === iso && (e.type === 'Soins' || e.type === 'Couche')).map(e => ((e.data || {}).puces || []).join(' ') + ' ' + (e.type === 'Soins' ? (e.detail || '') : '')).join(' ');
+  return {manquants: SOINS_REQUIS.filter(s => !s[1].test(txt)).map(s => s[0])};
+}
 function rendreEtats(now){
   const auj = isoJour(now), x = [];
-  const s = dernier(e => e.date === auj && e.type === 'Soins');
-  x.push(s ? ['ok', '🩺 Soins ✓ ' + hFr(dt(s)), ''] : ['att', '🩺 Soins à faire', 'ouvrir(\'Soins\')']);
+  const sd = soinsDuJour(auj);
+  x.push(!sd.manquants.length ? ['ok', '🩺 Soins ✓', ''] : ['att', '🩺 Soins ' + (SOINS_REQUIS.length - sd.manquants.length) + '/' + SOINS_REQUIS.length, 'ouvrir(\'Soins\')']);
   const c = dernier(e => e.type === 'Couche' && nbCaca(e) > 0);
   if (c) { const m = minutes(dt(c), now); x.push([m >= 2880 ? 'att' : '', '💩 il y a ' + duree(m), '']); }
   const pp = dernier(e => e.type === 'Couche' && e.pipi > 0);
@@ -1074,6 +1080,7 @@ function ouvrir(type, entree){
     if (!d.caca || d.caca === 'oui') d.caca = entree.caca ? 'petit' : 'non';
   }
   if (type === 'Pleurs' && d.cause && !d.causes) { d.causes = [d.cause]; delete d.cause; }
+  if (type === 'Soins' && !entree) d.puces = soinsDuJour(F.date).manquants.slice();
   if (type === 'Dodo' && !entree) {
     const dd = dernier(e => e.type === 'Dodo');
     const ouvert = dd && ['couchée', 'endormie'].indexOf((dd.data || {}).moment) >= 0 && !dd.fin && minutes(dt(dd), now) < 600;
