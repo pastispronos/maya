@@ -94,6 +94,7 @@
   .nav-jour{display:flex;align-items:center;justify-content:space-between;flex:none}
   .nav-jour button{border:0;background:var(--card);box-shadow:var(--ombre);width:40px;height:40px;border-radius:50%;font-size:20px;color:var(--rose-d)}
   .nav-jour .t{text-align:center}
+  .nav-jour .btn-rdv{position:relative;font-size:18px} .btn-rdv i{position:absolute;top:-6px;right:-10px;font-style:normal;font-size:10px;font-weight:700;background:var(--rose);color:#fff;border-radius:8px;padding:1px 5px;white-space:nowrap}
   .nav-jour .t b{display:block;font-size:17px}
   .nav-jour .t small{color:var(--doux)}
   .conseil{display:flex;gap:10px;align-items:flex-start;background:var(--jaune);border-radius:16px;padding:9px 12px;font-size:13.5px;line-height:1.4;flex:none}
@@ -233,6 +234,7 @@
   .champ{margin-bottom:6px}
   .lab{display:block;font-size:12.5px;color:var(--doux);margin-bottom:5px}
   .ligne-f{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+  .feuille .ligne-f{margin-bottom:3px} .feuille .segment button{padding:4px 2px}
   .ligne-f > .lab{width:88px;flex:none;margin:0;line-height:1.2}
   .ligne-f > .segment{flex:1}
   .deux{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -318,6 +320,7 @@
       <button onclick="changerJour(-1)" aria-label="Jour précédent">‹</button>
       <div class="t" id="titre-jour"></div>
       <button onclick="changerJour(1)" id="btn-suivant" aria-label="Jour suivant">›</button>
+      <button onclick="ouvrirRdv()" id="btn-rdv" class="btn-rdv" aria-label="Rendez-vous à venir">📅</button>
     </div>
     <div class="carte" id="recap-jour"></div>
     <div class="carte frise" id="frise"></div>
@@ -423,41 +426,46 @@ const CHAMPS = {
     {k: 'tetine', t: 'seg', l: 'Tétine', o: ['1', '2', '3', '4'], libre: true},
     {k: 'apres', t: 'seg', l: 'À la fin', o: ['s’endort', 'éveillée'], libre: true},
     {k: 'droite', t: 'droite'},
-    {k: 'puces', t: 'puces', l: 'Précisions', o: ['réclame encore un peu', 'réclame encore beaucoup', 'hoquet', 'pets', 'bu vite', 'Hépar 30 ml', 'donné par maman', 'donné par papa']}
+    {k: 'qui', t: 'qui', l: 'Donné par', o: ['papa', 'maman']},
+    {k: 'puces', t: 'puces', l: 'Précisions', o: ['rot à la fin', 'réclame encore un peu', 'réclame encore beaucoup', 'hoquet', 'pets', 'bu vite', 'Hépar 30 ml']}
   ],
   'Couche': [
     {k: 'pipi', t: 'seg', l: 'Pipi', o: ['0', '1', '2', '3+'], def: '1'},
     {k: 'caca', t: 'seg', l: 'Caca', o: ['non', 'traces', 'petit', 'moyen', 'gros'], def: 'non'},
     {k: 'couleur', t: 'chips1', l: 'Couleur', o: ['jaune', 'vert-jaune', 'vert', 'marron', 'noir'], si: d => d.caca && d.caca !== 'non'},
     {k: 'texture', t: 'chips1', l: 'Texture', o: ['liquide', 'mou', 'grumeleux', 'moulé', 'dur'], si: d => d.caca && d.caca !== 'non'},
-    {k: 'qui', t: 'chips1', l: 'Changée par', o: ['papa', 'maman']},
+    {k: 'qui', t: 'qui', l: 'Changée par', o: ['papa', 'maman']},
     {k: 'puces', t: 'puces', l: 'Précisions', o: ['débordement', 'change body', 'change grenouillère', 'crème', 'rougeurs', 'pets', 'massage + pédalage', 'tigre sur la branche', 'pleurs au change', 'ongles des pieds', 'ongles des mains']}
   ],
   'Dodo': [
     {k: 'moment', t: 'seg', l: 'Moment', o: ['couchée', 'endormie', 'réveil', 'éveil']},
     {k: 'lieu', t: 'chips1', l: 'Où', o: ['cododo', 'bras', 'canapé', 'poussette', 'transat'], si: d => d.moment !== 'réveil'},
     {k: 'piece', t: 'seg', l: 'Cododo dans', o: ['chambre', 'salon'], libre: true, si: d => d.lieu === 'cododo' && d.moment !== 'réveil'},
+    {k: 'qui', t: 'qui', l: 'Par', o: ['papa', 'maman']},
     {k: 'endort', t: 'seg', l: 'Endormie', o: ['facile', 'difficile'], libre: true, si: d => d.moment === 'couchée' || d.moment === 'endormie' || !d.moment},
     {k: 'puces', t: 'puces', l: 'Précisions', o: ['calme', 'gazouillis', 'grognements', 'soupirs', 'ronflements', 'agitée', 'ralouille', 'pleurs', 'pets', 'respiration forte', 'toux', 'éternuements', 'n’arrive pas à dormir', 'micro-réveils', 'réveillée par nous', 'bercée', 'sucette', 'bruit blanc', 'veilleuse', 'main sur le torse', 'pas de trace de régurgitation', 'traces de régurgitation'], oSi: {'ronflements': d => d.moment === 'endormie', 'pas de trace de régurgitation': d => d.moment === 'réveil', 'traces de régurgitation': d => d.moment === 'réveil'}}
   ],
   'Régurg': [
     {k: 'taille', t: 'seg', l: 'Taille', o: ['petite', 'moyenne', 'grande'], def: 'petite'},
+    {k: 'qui', t: 'qui', l: 'Par', o: ['papa', 'maman']},
     {k: 'puces', t: 'puces', l: 'Précisions', o: ['après le bib', 'en l’allongeant', 'pendant le change', 'dans le cododo', 'lait caillé', 'par le nez', 'hoquet', 'change de tenue', 'change des draps']}
   ],
   'Pleurs': [
     {k: 'intensite', t: 'seg', l: 'Intensité', o: ['petits', 'moyens', 'gros'], def: 'moyens'},
+    {k: 'qui', t: 'qui', l: 'Par', o: ['papa', 'maman']},
     {k: 'causes', t: 'puces', l: 'Causes supposées', o: ['faim', 'gaz', 'caca', 'fatigue', 'couche', 'chaud / froid', 'besoin de bras', '?']},
     {k: 'puces', t: 'puces', l: 'Calmée par', o: ['bras', 'sucette', 'bercer', 'tigre', 'peau à peau', 'main sur le torse', 'bruit blanc', 'biberon', 'massage', 'rien']}
   ],
   'Soins': [
     {k: 'puces', t: 'puces', l: 'Soins faits', o: ['Vitamine D', 'Nombril', 'Yeux', 'Nez', 'Visage', 'Mains', 'Oreilles', 'Bain', 'Crème siège', 'Huile (mains)', 'Sérum phy', 'Ongles des pieds', 'Ongles des mains', 'Massage']},
-    {k: 'qui', t: 'chips1', l: 'Faits par', o: ['papa', 'maman']}
+    {k: 'qui', t: 'qui', l: 'Faits par', o: ['papa', 'maman']}
   ],
   'Santé': [
     {k: 'poids', t: 'num', l: 'Poids (g)', step: '1'},
     {k: 'taille', t: 'num', l: 'Taille (cm)', step: '0.5'},
     {k: 'temp', t: 'num', l: 'Température (°C)', step: '0.1'},
     {k: 'lieu', t: 'chips1', l: 'Où', o: ['maison', 'sage-femme', 'pédiatre', 'PMI', 'maternité']},
+    {k: 'qui', t: 'qui', l: 'Par', o: ['papa', 'maman']},
     {k: 'puces', t: 'puces', l: 'Symptômes / traitements', o: ['hoquet', 'morve', 'toux', 'éternuements', 'caca d’œil', 'rougeurs', 'boutons', 'pertes blanches', 'yeux collés', 'Hépar 30 ml', 'médicament']}
   ],
   'Pesée': [
@@ -466,7 +474,8 @@ const CHAMPS = {
     {k: 'lieu', t: 'chips1', l: 'Où', o: ['maison', 'sage-femme', 'pédiatre', 'PMI', 'maternité']}
   ],
   'Brezza': [
-    {k: 'puces', t: 'puces', l: 'Actions', o: ['Vider + remplir l’eau', 'Remplir le lait', 'Laver le haut', 'Rinçage entonnoir', 'Détartrage', 'Autres']}
+    {k: 'puces', t: 'puces', l: 'Actions', o: ['Vider + remplir l’eau', 'Remplir le lait', 'Laver le haut', 'Rinçage entonnoir', 'Détartrage', 'Autres']},
+    {k: 'qui', t: 'qui', l: 'Par', o: ['papa', 'maman']}
   ],
   'Note': [
     {k: 'puces', t: 'puces', l: 'Thème', o: ['balade', 'visite sage-femme', 'visite pédiatre', 'sourires', 'éveil', 'peau à peau', 'temps sur le ventre', 'famille', 'sortie']}
@@ -845,9 +854,11 @@ function friseHTML(iso, now){
 function rendreJour(S, now){
   const auj = isoJour(now);
   document.getElementById('titre-jour').innerHTML = '<b>' + (jourVu === auj ? "Aujourd'hui" : jourLong(jourVu)) + '</b><small>J' + numJour(jourVu) + (jourVu === auj ? ' · ' + jourLong(jourVu) : '') + '</small>';
-  document.getElementById('btn-suivant').style.visibility = jourVu >= auj ? 'hidden' : 'visible';
+  document.getElementById('btn-suivant').style.display = jourVu >= auj ? 'none' : '';
+  document.getElementById('btn-rdv').style.display = jourVu >= auj ? '' : 'none';
   document.getElementById('recap-jour').innerHTML = recapHTML(jourVu, S);
-  document.getElementById('conseils').innerHTML = jourVu === auj ? conseils(now, S) + carteRdv(now) : '';
+  document.getElementById('conseils').innerHTML = jourVu === auj ? conseils(now, S) : '';
+  majBoutonRdv(now);
   const tous = E.filter(e => e.date === jourVu).sort((a, b) => parDate(b, a));
   document.getElementById('frise').innerHTML = friseHTML(jourVu, now);
   const presents = BOUTONS.filter(ty => tous.some(e => e.type === ty || (ty === 'Santé' && e.type === 'Pesée')));
@@ -879,6 +890,8 @@ function titreEntree(e){
     default: return '';
   }
 }
+function parentTel(){ const q = lsGet('maya_par', ''); return q === CFG.parents[0] ? 'papa' : q === CFG.parents[1] ? 'maman' : ''; }
+function quiTxt(d){ const q = Array.isArray(d.qui) ? d.qui : (d.qui ? [d.qui] : []); return q.length === 2 ? 'papa et maman' : q.join(''); }
 function sousTitre(e){
   const d = e.data || {}, p = [];
   if (e.type === 'Biberon') {
@@ -890,8 +903,8 @@ function sousTitre(e){
     if (d.apres) p.push(d.apres === 'éveillée' ? 'éveillée à la fin' : 's’endort à la fin');
     if (d.droiteDebut || d.droiteFin) p.push('tenue droite ' + (d.droiteDebut || '?').replace(':', 'h') + (d.droiteFin ? '→' + d.droiteFin.replace(':', 'h') + (d.droiteDebut ? ' (' + duree((versDate(e.date, d.droiteFin) - versDate(e.date, d.droiteDebut) + 86400000) % 86400000 / 60000) + ')' : '') : ''));
   }
-  if (e.type === 'Couche') { if (d.couleur) p.push(d.couleur); if (d.texture) p.push(d.texture); if (d.qui) p.push('changée par ' + d.qui); }
-  if (e.type === 'Soins' && d.qui) p.push('par ' + d.qui);
+  if (e.type === 'Couche') { if (d.couleur) p.push(d.couleur); if (d.texture) p.push(d.texture); if (quiTxt(d)) p.push('changée par ' + quiTxt(d)); }
+  if (e.type !== 'Couche' && quiTxt(d)) p.push((e.type === 'Biberon' ? 'donné par ' : 'par ') + quiTxt(d));
   if (e.type === 'Dodo') { if (d.lieu) p.push(d.lieu + (d.lieu === 'cododo' && d.piece ? ' (' + d.piece + ')' : '')); if (d.endort) p.push('endormissement ' + d.endort); }
   if (e.type === 'Pleurs') { const cs = d.causes || (d.cause ? [d.cause] : []); if (cs.length) p.push('cause : ' + cs.join(', ')); if (d.puces && d.puces.length) p.push('calmée par : ' + d.puces.join(', ')); }
   if ((e.type === 'Pesée' || e.type === 'Santé') && d.lieu) p.push(d.lieu);
@@ -1043,16 +1056,19 @@ function alertesSante(now){
   if (pp) { const h = minutes(dt(pp), now) / 60; if (h >= R.alertePipi) a.push(['alerte', '💧', 'Pas de couche mouillée depuis ' + Math.floor(h) + 'h. Vérifier la couche ; si toujours rien au prochain change, ou si elle boit mal ou paraît abattue, appeler le pédiatre.', '💧 ' + Math.floor(h) + 'h sans pipi']); }
   // Baby Brezza
   const bz = etatBrezza(now);
-  if (bz.lavage) a.push(['', '☕', 'Baby Brezza : ' + bz.bibs + ' biberons depuis le dernier lavage du haut, à laver.', '☕ Laver le haut']);
+  if (bz.lavage) a.push(['', '☕', 'Baby Brezza : ' + bz.bibs + ' biberons depuis le dernier lavage du haut (ou depuis le début du suivi), à laver.', '☕ Laver le haut']);
   if (bz.eau) a.push(['', '☕', 'Baby Brezza : eau ' + (bz.hEau == null ? 'pas encore notée' : 'changée il y a ' + Math.floor(bz.hEau) + 'h') + ', à vider et remplir (toutes les 24 h).', '☕ Eau à changer']);
   return a;
 }
+const DEBUT_LAVAGE = new Date(2026, 11, 30, 2, 0);
 function etatBrezza(now){
   const lav = dernier(e => e.type === 'Brezza' && ((e.data || {}).puces || []).some(p => /laver le haut|rinçage entonnoir/i.test(p)));
   const eau = dernier(e => e.type === 'Brezza' && ((e.data || {}).puces || []).some(p => /eau/i.test(p)));
-  const bibs = E.filter(e => e.type === 'Biberon' && (!lav || dt(e) > dt(lav))).length;
+  // le suivi du lavage commence le 30/12 : avant, l'action « Laver le haut » n'existait pas
+  const depuis = lav && dt(lav) > DEBUT_LAVAGE ? dt(lav) : DEBUT_LAVAGE;
+  const bibs = E.filter(e => e.type === 'Biberon' && dt(e) > depuis).length;
   const hEau = eau ? minutes(dt(eau), now) / 60 : null;
-  return {bibs: bibs, lavage: !!lav && bibs >= 4, eau: hEau == null ? E.some(e => e.type === 'Brezza') : hEau >= 24, hEau: hEau};
+  return {bibs: bibs, lavage: bibs >= 4, eau: hEau == null ? E.some(e => e.type === 'Brezza') : hEau >= 24, hEau: hEau};
 }
 
 // ---- Rendez-vous à venir ----
@@ -1063,12 +1079,21 @@ function carteRdv(now){
   return '<div class="carte rdv"><div class="tete-r"><h2>📅 À venir</h2><button class="lien" onclick="ouvrirRdv()">Gérer</button></div>' +
     (l.length ? l.map(r => { const j = Math.round((debutJour(r.date) - debutJour(auj)) / 86400000); return '<div class="rdv-l"><b>' + (j === 0 ? 'Aujourd’hui' : j === 1 ? 'Demain' : 'J−' + j) + '</b><span>' + jourCourt(r.date) + ' · ' + esc(r.titre) + '</span></div>'; }).join('') : '<div class="aide">Aucun rendez-vous prévu</div>') + '</div>';
 }
+function majBoutonRdv(now){
+  const b = document.getElementById('btn-rdv'); if (!b) return;
+  const v = listeRdv().find(r => r.date >= isoJour(now));
+  const j = v ? Math.round((debutJour(v.date) - debutJour(isoJour(now))) / 86400000) : null;
+  b.innerHTML = '📅' + (j != null && j <= 7 ? '<i>' + (j === 0 ? 'auj.' : 'J−' + j) + '</i>' : '');
+}
 function ouvrirRdv(){
   F = {rdv: true}; R.rdv = listeRdv();
   dessinerRdv(); document.getElementById('voile').classList.add('ouvert');
 }
 function dessinerRdv(){
-  let h = '<div class="tete"><b>📅 Rendez-vous</b><button class="x" onclick="fermer()">✕</button></div>';
+  const auj = isoJour(new Date());
+  let h = '<div class="tete"><b>📅 À venir</b><button class="x" onclick="fermer()">✕</button></div>';
+  const proch = R.rdv.filter(r => r.date >= auj).sort((a, b) => a.date.localeCompare(b.date))[0];
+  if (proch) { const j = Math.round((debutJour(proch.date) - debutJour(auj)) / 86400000); h += '<div class="aide" style="margin-bottom:8px">Prochain : <b>' + esc(proch.titre) + '</b>, ' + (j === 0 ? 'aujourd’hui' : j === 1 ? 'demain' : 'dans ' + j + ' jours') + '</div>'; }
   h += R.rdv.map((r, i) => '<div class="ligne-f"><input type="date" style="width:150px;flex:none" value="' + r.date + '" onchange="R.rdv[' + i + '].date=this.value"><input type="text" value="' + esc(r.titre) + '" oninput="R.rdv[' + i + '].titre=this.value"><button class="x" onclick="R.rdv.splice(' + i + ',1);dessinerRdv()">✕</button></div>').join('');
   h += '<div class="mini" style="margin:4px 0 10px"><button onclick="R.rdv.push({date:isoJour(ajouterMin(new Date(),10080)),titre:\'\'});dessinerRdv()">+ Ajouter un rendez-vous</button></div>';
   h += '<div class="aide" style="margin-bottom:10px">Partagés entre vos deux téléphones. Avec les notifications, un rappel arrive la veille à 19h.</div>';
@@ -1229,7 +1254,7 @@ function demander(texte, libelle){
   if (!texte) { zone.value = ''; zone.style.height = 'auto'; }
   zone.blur();
   claudeEnCours = true; claudeQ = libelle || q; rendreClaude();
-  const fin = r => { claudeEnCours = false; if (r && r.ok) ECH.push(r.echange); else toast('⚠️ ' + ((r && r.erreur) || 'Pas de réponse'), 6000); rendreClaude(); };
+  const fin = r => { claudeEnCours = false; if (r && r.ok) ECH.push(r.echange); else { toast('⚠️ ' + ((r && r.erreur) || 'Pas de réponse'), 7000); if (!libelle) document.getElementById('q').value = q; } rendreClaude(); };
   if (DEMO) { setTimeout(() => fin({ok: true, echange: {date: new Date().toISOString(), par: lsGet('maya_par', ''), question: libelle || q, reponse: '(mode démo) Voici le début de ce que je recevrais :\n' + contexteClaude().slice(0, 500) + '…', modele: modele() === 'opus' ? 'Opus' : 'Fable'}}), 400); return; }
   fetch(API, {method: 'POST', body: JSON.stringify({action: 'claude', question: q, libelle: libelle || '', donnees: contexteClaude(q), modele: modele(), par: lsGet('maya_par', ''), pin: pin()})})
     .then(r => r.json()).then(fin).catch(() => fin({ok: false, erreur: 'Pas de connexion'}));
@@ -1411,6 +1436,8 @@ function ouvrir(type, entree){
     d: d, par: entree ? (entree.par === 'Historique' ? '' : entree.par) : lsGet('maya_par', '')
   };
   CHAMPS[type].forEach(c => { if (c.def && d[c.k] == null) d[c.k] = c.def; });
+  if (typeof d.qui === 'string') d.qui = d.qui ? [d.qui] : [];
+  if (!entree && CHAMPS[type].some(c => c.k === 'qui')) { const moi = parentTel(); d.qui = moi ? [moi] : []; }
   if (type === 'Biberon') {
     if (entree) { F.bu = entree.ml; F.reglage = d.reglage ? Number(d.reglage) : null; F.reste = d.reste ? Number(d.reste) : 0; if (entree.regurg) d.regurg = entree.regurg; }
     else { const sg = suggererBib(); F.reglage = sg ? sg.reglage : Number(lsGet('maya_reglage', 120)); F.reste = 0; F.bu = R.brezza[F.reglage]; d.tetine = lsGet('maya_tetine', ''); }
@@ -1455,6 +1482,7 @@ function dessiner(){
     if (c.t === 'brezza') h += champBrezza();
     else if (c.t === 'droite') h += '<div class="champ"><div class="ligne-f" style="margin-bottom:0"><span class="lab">Tenue droite</span><input type="time" style="flex:1;min-width:0" value="' + (d.droiteDebut || '') + '" onchange="F.d.droiteDebut=this.value"><input type="time" style="flex:1;min-width:0" value="' + (d.droiteFin || '') + '" onchange="F.d.droiteFin=this.value"></div>' +
       '<div class="mini"><button onclick="droite(0)">= fin bib</button><button onclick="droite(15)">+15</button><button onclick="droite(20)">+20</button><button onclick="droite(25)">+25</button><button onclick="droite(30)">+30</button><button onclick="droite(-1)">maint.</button></div></div>';
+    else if (c.t === 'qui') h += '<div class="ligne-f"><span class="lab">' + c.l + '</span><div class="segment">' + c.o.map((o, oi) => '<button class="' + ((d.qui || []).indexOf(o) >= 0 ? 'on' : '') + '" onclick="basculer(' + ci + ',' + oi + ')">' + o + '</button>').join('') + '</div></div>';
     else if (c.t === 'seg') h += '<div class="ligne-f"><span class="lab">' + c.l + '</span><div class="segment">' + c.o.map((o, oi) => '<button class="' + (String(d[c.k]) === o ? 'on' : '') + '" onclick="choisir(' + ci + ',' + oi + ')">' + esc(o) + '</button>').join('') + '</div></div>';
     else if (c.t === 'chips1' || c.t === 'puces') {
       const actif = o => c.t === 'chips1' ? d[c.k] === o : (d[c.k] || []).indexOf(o) >= 0;
@@ -1622,7 +1650,22 @@ function appliquerConsignePediatre(){
 // Chaque saisie part dans une file gardée sur le téléphone ; elle est renvoyée tant que le serveur ne l'a pas reçue.
 let FILE = [];
 try { FILE = JSON.parse(lsGet('maya_file', '[]')) || []; } catch (e) { FILE = []; }
-let envoiEnCours = false, horsLigne = false, derniereSynchro = +lsGet('maya_synchro', 0) || 0, relanceT = null;
+let envoiEnCours = false, horsLigne = false, derniereSynchro = +lsGet('maya_synchro', 0) || 0, relanceT = null, echecs = 0;
+// Requête avec délai maximum : sur iPhone, une requête lancée au réveil de l'appli peut rester bloquée sans jamais répondre
+function requete(url, opts, ms){
+  const ctl = window.AbortController ? new AbortController() : null;
+  const t = ctl ? setTimeout(() => ctl.abort(), ms) : null;
+  return fetch(url, Object.assign({}, opts || {}, ctl ? {signal: ctl.signal} : {})).then(r => r.json()).finally(() => clearTimeout(t));
+}
+// Relances rapides : 1,5 s, 3 s, 6 s, 12 s puis toutes les 20 s ; « hors ligne » seulement après 2 échecs de suite
+function echecReseau(){
+  echecs++; synchro(false);
+  if (echecs >= 2 || navigator.onLine === false) horsLigne = true;
+  afficherSynchro();
+  clearTimeout(relanceT);
+  relanceT = setTimeout(() => { if (FILE.length) vider(); else charger(); }, [1500, 3000, 6000, 12000][echecs - 1] || 20000);
+}
+function reussite(){ echecs = 0; horsLigne = false; clearTimeout(relanceT); }
 function sauverFile(){ lsSet('maya_file', JSON.stringify(FILE)); afficherSynchro(); }
 function sigEntree(e){
   const n = x => String(+x || 0);
@@ -1654,8 +1697,8 @@ function vider(){
   if (DEMO || envoiEnCours || !FILE.length) return;
   envoiEnCours = true; synchro(true);
   const o = FILE[0];
-  fetch(API, {method: 'POST', body: JSON.stringify(Object.assign({}, o, {pin: pin()}))}).then(r => r.json()).then(r => {
-    envoiEnCours = false; horsLigne = false;
+  requete(API, {method: 'POST', body: JSON.stringify(Object.assign({}, o, {pin: pin()}))}, 25000).then(r => {
+    envoiEnCours = false; reussite();
     if (r && r.ok) { FILE.shift(); sauverFile(); recevoir(r); }
     else if (r && r.erreur === 'pin') { recevoir(r); return; }
     else {
@@ -1665,10 +1708,7 @@ function vider(){
       charger();
     }
     if (FILE.length) vider();
-  }).catch(() => {
-    envoiEnCours = false; horsLigne = true; synchro(false); afficherSynchro();
-    clearTimeout(relanceT); relanceT = setTimeout(vider, 20000);
-  });
+  }).catch(() => { envoiEnCours = false; echecReseau(); });
 }
 function afficherSynchro(){
   const el = document.getElementById('etat-synchro'); if (!el) return;
@@ -1676,7 +1716,7 @@ function afficherSynchro(){
   if (horsLigne || n) { el.className = 'etat-synchro alerte'; el.textContent = (horsLigne ? 'hors ligne' : 'envoi') + (n ? ' · ' + n + ' en attente' : ''); }
   else { el.className = 'etat-synchro'; el.textContent = derniereSynchro ? 'synchro ' + hFr(new Date(derniereSynchro)) : ''; }
 }
-window.addEventListener('online', () => { horsLigne = false; vider(); charger(); });
+window.addEventListener('online', () => { echecs = 0; horsLigne = false; setTimeout(charger, 300); });
 window.addEventListener('offline', () => { horsLigne = true; afficherSynchro(); });
 
 function recevoir(r){
@@ -1685,7 +1725,7 @@ function recevoir(r){
     if (r && r.erreur === 'pin') { lsSet('maya_pin', ''); montrerPin(); toast('Code incorrect'); return; }
     toast('⚠️ ' + (r && r.erreur ? r.erreur : 'Erreur'), 4000); return;
   }
-  horsLigne = false; derniereSynchro = Date.now(); lsSet('maya_synchro', derniereSynchro);
+  reussite(); derniereSynchro = Date.now(); lsSet('maya_synchro', derniereSynchro);
   E = appliquerFile((r.entrees || []).map(norm)); PLAN = r.plan || null;
   if (r.reglages && !reglagesEnAttente) { R = fusion(r.reglages); lsSet('maya_reglages', JSON.stringify(R)); }
   if (R.consigne < 20261229 && !reglagesEnAttente) appliquerConsignePediatre();
@@ -1699,14 +1739,14 @@ function charger(){
   if (envoiEnCours) return;
   if (FILE.length) return vider();
   synchro(true);
-  fetch(API + '?action=liste&pin=' + encodeURIComponent(pin())).then(r => r.json()).then(recevoir).catch(() => { synchro(false); horsLigne = true; afficherSynchro(); });
+  requete(API + '?action=liste&pin=' + encodeURIComponent(pin()), null, 20000).then(recevoir).catch(echecReseau);
 }
 function envoyer(corps){
   if (DEMO) return demo(corps);
   if (['ajout', 'modif', 'suppr'].indexOf(corps.action) >= 0) { mettreEnFile(corps); vider(); return; }
   corps.pin = pin();
   synchro(true);
-  fetch(API, {method: 'POST', body: JSON.stringify(corps)}).then(r => r.json()).then(recevoir).catch(() => { synchro(false); horsLigne = true; afficherSynchro(); toast('⚠️ Pas de connexion : réessaie quand le réseau revient', 4000); });
+  requete(API, {method: 'POST', body: JSON.stringify(corps)}, 25000).then(recevoir).catch(() => { echecReseau(); toast('⚠️ Pas de connexion : réessaie quand le réseau revient', 4000); });
 }
 // Mode démo (tant que l'URL Apps Script n'est pas collée en haut du script)
 function demo(c){
@@ -1752,7 +1792,8 @@ document.addEventListener('focusin', e => {
 });
 document.addEventListener('focusout', () => setTimeout(ajusterClavier, 100));
 setInterval(() => { if (!F) rendre(); }, 30000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !F) charger(); });
+// Au retour dans l'appli : on laisse au réseau du téléphone une demi-seconde pour se réveiller
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { echecs = 0; setTimeout(() => { if (FILE.length) vider(); else if (!F) charger(); }, 500); } });
 </script>
 </body>
 </html>
