@@ -443,7 +443,7 @@ const CHAMPS = {
     {k: 'piece', t: 'seg', l: 'Cododo dans', o: ['chambre', 'salon'], libre: true, si: d => d.lieu === 'cododo' && d.moment !== 'réveil'},
     {k: 'qui', t: 'qui', l: 'Par', o: ['papa', 'maman']},
     {k: 'endort', t: 'seg', l: 'Endormie', o: ['facile', 'difficile'], libre: true, si: d => d.moment === 'couchée' || d.moment === 'endormie' || !d.moment},
-    {k: 'puces', t: 'puces', l: 'Précisions', o: ['calme', 'gazouillis', 'grognements', 'soupirs', 'ronflements', 'agitée', 'ralouille', 'pleurs', 'pets', 'respiration forte', 'toux', 'éternuements', 'n’arrive pas à dormir', 'micro-réveils', 'réveillée par nous', 'bercée', 'sucette', 'bruit blanc', 'veilleuse', 'main sur le torse', 'pas de trace de régurgitation', 'traces de régurgitation'], oSi: {'ronflements': d => d.moment === 'endormie', 'pas de trace de régurgitation': d => d.moment === 'réveil', 'traces de régurgitation': d => d.moment === 'réveil'}}
+    {k: 'puces', t: 'puces', l: 'Précisions', o: ['déjà en gigoteuse', 'calme', 'gazouillis', 'grognements', 'soupirs', 'ronflements', 'agitée', 'ralouille', 'pleurs', 'pets', 'respiration forte', 'toux', 'éternuements', 'n’arrive pas à dormir', 'micro-réveils', 'réveillée par nous', 'bercée', 'sucette', 'bruit blanc', 'veilleuse', 'main sur le torse', 'pas de trace de régurgitation', 'traces de régurgitation'], oSi: {'déjà en gigoteuse': d => d.moment === 'couchée' || d.moment === 'endormie', 'ronflements': d => d.moment === 'endormie', 'pas de trace de régurgitation': d => d.moment === 'réveil', 'traces de régurgitation': d => d.moment === 'réveil'}}
   ],
   'Régurg': [
     {k: 'taille', t: 'seg', l: 'Taille', o: ['petite', 'moyenne', 'grande'], def: 'petite'},
