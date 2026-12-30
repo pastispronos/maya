@@ -58,8 +58,8 @@
   .sugg span{color:var(--doux);font-size:12px}
   .alerte-sugg{background:var(--alerte) !important;font-weight:700}
 
-  .etats{display:flex;gap:7px;flex:none;overflow-x:auto;padding:2px 1px}
-  .etat{flex:1 1 auto;text-align:center;background:var(--card);box-shadow:var(--ombre);border-radius:999px;padding:7px 5px;font-size:12px;white-space:nowrap;border:0;color:var(--texte);min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .etats{display:flex;flex-wrap:wrap;gap:6px;flex:none;padding:2px 1px}
+  .etat{flex:1 1 auto;text-align:center;background:var(--card);box-shadow:var(--ombre);border-radius:999px;padding:7px 5px;font-size:12px;white-space:nowrap;border:0;color:var(--texte)}
   .etat.ok{background:var(--menthe)} .etat.att{background:var(--alerte)}
 
   /* récap */
@@ -757,23 +757,27 @@ function etatSommeil(now){
   if (!d) return '';
   const m = minutes(dt(d), now), mo = d.data.moment;
   if (m > 10 * 60 || m < 0) return '';
-  if ((mo === 'endormie' || mo === 'couchée') && !d.fin) return (mo === 'endormie' ? '💤 dort ' : '🛏️ couchée ') + duree(m);
-  if (d.fin) { const mf = minutes(dtFin(d), now); return mf >= 0 && mf < 8 * 60 ? '👀 éveillée ' + duree(mf) : ''; }
-  if (mo === 'réveil' || mo === 'éveil') return '👀 éveillée ' + duree(m);
+  if ((mo === 'endormie' || mo === 'couchée') && !d.fin) return (mo === 'endormie' ? '💤 ' : '🛏️ ') + court(m);
+  if (d.fin) { const mf = minutes(dtFin(d), now); return mf >= 0 && mf < 8 * 60 ? '👀 ' + court(mf) : ''; }
+  if (mo === 'réveil' || mo === 'éveil') return '👀 ' + court(m);
   return '';
 }
+// Durée courte pour les pastilles : 43 min, 2h05, 24h
+function court(m){ m = Math.max(0, Math.round(m)); return m < 60 ? m + ' min' : m >= 600 ? Math.floor(m / 60) + 'h' : Math.floor(m / 60) + 'h' + ('0' + m % 60).slice(-2); }
+let ALERTES_VUES = [];
 function rendreEtats(now){
   const auj = isoJour(now), x = [];
   const sd = soinsDuJour(auj);
-  x.push(!sd.manquants.length ? ['ok', '🩺 Soins ✓', ''] : ['att', '🩺 Soins ' + (SOINS_REQUIS.length - sd.manquants.length) + '/' + SOINS_REQUIS.length, 'ouvrir(\'Soins\')']);
+  x.push(!sd.manquants.length ? ['ok', '🩺 ✓', 'toast(\'Soins du jour faits ✓\')'] : ['att', '🩺 ' + (SOINS_REQUIS.length - sd.manquants.length) + '/' + SOINS_REQUIS.length, 'ouvrir(\'Soins\')']);
   const al = alertesSante(now).filter(a => a[1] !== '💧');   // le pipi a déjà sa pastille
-  if (al.length) x.unshift([al[0][0] === 'alerte' ? 'att' : '', al.length > 1 ? '⚠️ ' + al.length + ' alertes' : al[0][3], 'allerJour(isoJour(new Date()))']);
+  if (al.length) x.unshift([al[0][0] === 'alerte' ? 'att' : '', al.length > 1 ? '⚠️ ' + al.length : al[0][4], 'toast(ALERTES_VUES.map(a => a[2]).join(\' — \'), 9000)']);
+  ALERTES_VUES = al;
   const som = etatSommeil(now);
   if (som) x.push(['', som, 'allerJour(isoJour(new Date()))']);
   const c = dernier(e => e.type === 'Couche' && nbCaca(e) > 0);
-  if (c) { const m = minutes(dt(c), now); x.push([m >= 2880 ? 'att' : '', '💩 ' + ilya(m).replace('il y a ', ''), '']); }
+  if (c) { const m = minutes(dt(c), now); x.push([m >= 2880 ? 'att' : '', '💩 ' + court(m), 'toast(\'Dernier caca ' + ilya(m) + '\')']); }
   const pp = dernier(e => e.type === 'Couche' && e.pipi > 0);
-  if (pp) { const m = minutes(dt(pp), now); x.push([m >= R.alertePipi * 60 ? 'att' : '', '💧 ' + ilya(m).replace('il y a ', ''), '']); }
+  if (pp) { const m = minutes(dt(pp), now); x.push([m >= R.alertePipi * 60 ? 'att' : '', '💧 ' + court(m), 'toast(\'Dernier pipi ' + ilya(m) + '\')']); }
   document.getElementById('etats').innerHTML = x.map(v => '<button class="etat ' + v[0] + '"' + (v[2] ? ' onclick="' + v[2] + '"' : '') + '>' + v[1] + '</button>').join('');
 }
 
@@ -1048,16 +1052,16 @@ function alertesSante(now){
   const t = dernier(e => e.type === 'Santé' && +(e.data || {}).temp > 0 && minutes(dt(e), now) < 1440);
   if (t) {
     const v = +String(t.data.temp).replace(',', '.');
-    if (v >= 38) a.push(['alerte', '🌡️', v.toFixed(1).replace('.', ',') + ' °C à ' + hFr(dt(t)) + ' : avant 3 mois, une fièvre se signale sans attendre au pédiatre ou au médecin de garde (le 15 la nuit). Appeler le 15 tout de suite si elle est molle, gémit, respire mal ou a le teint gris. Température à confirmer en rectal.', '🌡️ ' + v.toFixed(1).replace('.', ',') + ' °C']);
-    else if (v < 35.5) a.push(['alerte', '🌡️', v.toFixed(1).replace('.', ',') + ' °C à ' + hFr(dt(t)) + ' : température basse. La couvrir, recontrôler en rectal, et appeler si elle reste basse ou si elle est molle.', '🌡️ ' + v.toFixed(1).replace('.', ',') + ' °C']);
+    if (v >= 38) a.push(['alerte', '🌡️', v.toFixed(1).replace('.', ',') + ' °C à ' + hFr(dt(t)) + ' : avant 3 mois, une fièvre se signale sans attendre au pédiatre ou au médecin de garde (le 15 la nuit). Appeler le 15 tout de suite si elle est molle, gémit, respire mal ou a le teint gris. Température à confirmer en rectal.', '🌡️ ' + v.toFixed(1).replace('.', ',') + ' °C', '🌡️ ' + v.toFixed(1).replace('.', ',') + '°']);
+    else if (v < 35.5) a.push(['alerte', '🌡️', v.toFixed(1).replace('.', ',') + ' °C à ' + hFr(dt(t)) + ' : température basse. La couvrir, recontrôler en rectal, et appeler si elle reste basse ou si elle est molle.', '🌡️ ' + v.toFixed(1).replace('.', ',') + ' °C', '🌡️ ' + v.toFixed(1).replace('.', ',') + '°']);
   }
   // Pas de pipi depuis X heures
   const pp = dernier(e => e.type === 'Couche' && e.pipi > 0);
-  if (pp) { const h = minutes(dt(pp), now) / 60; if (h >= R.alertePipi) a.push(['alerte', '💧', 'Pas de couche mouillée depuis ' + Math.floor(h) + 'h. Vérifier la couche ; si toujours rien au prochain change, ou si elle boit mal ou paraît abattue, appeler le pédiatre.', '💧 ' + Math.floor(h) + 'h sans pipi']); }
+  if (pp) { const h = minutes(dt(pp), now) / 60; if (h >= R.alertePipi) a.push(['alerte', '💧', 'Pas de couche mouillée depuis ' + Math.floor(h) + 'h. Vérifier la couche ; si toujours rien au prochain change, ou si elle boit mal ou paraît abattue, appeler le pédiatre.', '💧 ' + Math.floor(h) + 'h sans pipi', '💧']); }
   // Baby Brezza
   const bz = etatBrezza(now);
-  if (bz.lavage) a.push(['', '☕', 'Baby Brezza : ' + bz.bibs + ' biberons depuis le dernier lavage du haut (ou depuis le début du suivi), à laver.', '☕ Laver le haut']);
-  if (bz.eau) a.push(['', '☕', 'Baby Brezza : eau ' + (bz.hEau == null ? 'pas encore notée' : 'changée il y a ' + Math.floor(bz.hEau) + 'h') + ', à vider et remplir (toutes les 24 h).', '☕ Eau à changer']);
+  if (bz.lavage) a.push(['', '☕', 'Baby Brezza : ' + bz.bibs + ' biberons depuis le dernier lavage du haut (ou depuis le début du suivi), à laver.', '☕ Laver le haut', '☕ Laver']);
+  if (bz.eau) a.push(['', '☕', 'Baby Brezza : eau ' + (bz.hEau == null ? 'pas encore notée' : 'changée il y a ' + Math.floor(bz.hEau) + 'h') + ', à vider et remplir (toutes les 24 h).', '☕ Eau à changer', '☕ Eau']);
   return a;
 }
 const DEBUT_LAVAGE = new Date(2026, 11, 30, 2, 0);
