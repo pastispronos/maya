@@ -308,7 +308,7 @@
 
 <main>
   <section class="vue" id="vue-accueil">
-    <header><h1>Maya 🎀</h1><div class="age"><div id="age"></div><span class="etat-synchro" id="etat-synchro"></span></div></header>
+    <header><h1>Maya 🎀</h1><div class="age"><div id="age"></div><span class="etat-synchro" id="etat-synchro" onclick="forcerSynchro()"></span></div></header>
     <div class="carte prochain" id="prochain"></div>
     <div class="etats" id="etats"></div>
     <div class="carte" id="recap-accueil" onclick="allerJour(isoJour(new Date()))"></div>
@@ -1650,7 +1650,7 @@ function appliquerConsignePediatre(){
 // Chaque saisie part dans une file gardée sur le téléphone ; elle est renvoyée tant que le serveur ne l'a pas reçue.
 let FILE = [];
 try { FILE = JSON.parse(lsGet('maya_file', '[]')) || []; } catch (e) { FILE = []; }
-let envoiEnCours = false, horsLigne = false, derniereSynchro = +lsGet('maya_synchro', 0) || 0, relanceT = null, echecs = 0;
+let envoiEnCours = false, horsLigne = false, derniereSynchro = +lsGet('maya_synchro', 0) || 0, relanceT = null, echecs = 0, envoiN = 0, lotPossible = lsGet('maya_lot', '1') !== '0', derniereErreur = '';
 // Requête avec délai maximum : sur iPhone, une requête lancée au réveil de l'appli peut rester bloquée sans jamais répondre
 function requete(url, opts, ms){
   const ctl = window.AbortController ? new AbortController() : null;
@@ -1677,12 +1677,15 @@ function mettreEnFile(corps){
   if ((corps.action === 'modif' || corps.action === 'suppr') && estTemp(corps.action === 'modif' ? corps.entree.id : corps.id)) {
     const id = corps.action === 'modif' ? corps.entree.id : corps.id;
     const i = FILE.findIndex(o => o.action === 'ajout' && o.entree.id === id);
-    if (i >= 0) {
+    // seulement si cette saisie n'est pas déjà partie vers le serveur
+    if (i >= envoiN) {
       if (corps.action === 'suppr') FILE.splice(i, 1);
       else { corps.entree.data = Object.assign({}, corps.entree.data, {cid: FILE[i].entree.data.cid}); FILE[i].entree = corps.entree; }
       sauverFile(); return;
     }
   }
+  // saisie déjà en route : on garde son cid pour que le serveur la retrouve
+  if (corps.action === 'suppr' && !corps.cid) { const x = E.find(e => e.id === corps.id); if (x && (x.data || {}).cid) corps.cid = x.data.cid; }
   FILE.push(corps); sauverFile();
 }
 function appliquerFile(liste){
@@ -1696,24 +1699,38 @@ function appliquerFile(liste){
 function vider(){
   if (DEMO || envoiEnCours || !FILE.length) return;
   envoiEnCours = true; synchro(true);
-  const o = FILE[0];
-  requete(API, {method: 'POST', body: JSON.stringify(Object.assign({}, o, {pin: pin()}))}, 25000).then(r => {
-    envoiEnCours = false; reussite();
-    if (r && r.ok) { FILE.shift(); sauverFile(); recevoir(r); }
-    else if (r && r.erreur === 'pin') { recevoir(r); return; }
-    else {
-      FILE.shift(); sauverFile();
-      if (r && r.erreur === 'conflit') toast('⚠️ Cette entrée a été modifiée sur l’autre téléphone entre-temps : ta modification n’a pas été enregistrée. Vérifie et recommence.', 7000);
-      else toast('⚠️ ' + ((r && r.erreur) || 'Erreur serveur'), 5000);
-      charger();
-    }
+  const ops = lotPossible ? FILE.slice(0, 30) : [FILE[0]];
+  envoiN = ops.length;
+  const corps = ops.length > 1 ? {action: 'lot', ops: ops} : ops[0];
+  requete(API, {method: 'POST', body: JSON.stringify(Object.assign({}, corps, {pin: pin()}))}, 60000).then(r => {
+    envoiEnCours = false; envoiN = 0; reussite(); derniereErreur = '';
+    if (r && r.erreur === 'pin') { recevoir(r); return; }
+    if (corps.action === 'lot' && r && !r.ok && /Action inconnue/.test(r.erreur || '')) { lotPossible = false; lsSet('maya_lot', '0'); vider(); return; }   // serveur pas encore à jour
+    const res = corps.action === 'lot' && r && r.ok ? (r.resultats || []) : [r || {ok: false}];
+    FILE.splice(0, ops.length); sauverFile();
+    res.forEach(x => {
+      if (x.ok) return;
+      if (x.erreur === 'conflit') toast('⚠️ Une entrée a été modifiée sur l’autre téléphone entre-temps : ta modification n’a pas été enregistrée. Vérifie et recommence.', 7000);
+      else toast('⚠️ ' + (x.erreur || 'Erreur serveur'), 5000);
+    });
+    if (r && r.ok) recevoir(r); else charger();
     if (FILE.length) vider();
-  }).catch(() => { envoiEnCours = false; echecReseau(); });
+  }).catch(err => {
+    envoiEnCours = false; envoiN = 0;
+    derniereErreur = (err && err.name === 'AbortError') ? 'le serveur n’a pas répondu en 60 s' : (err && err.name === 'SyntaxError') ? 'réponse illisible du serveur (autorisation Google ou déploiement à refaire ?)' : 'réseau indisponible';
+    echecReseau();
+  });
+}
+// Toucher l'indicateur : relancer tout de suite et voir la dernière erreur
+function forcerSynchro(){
+  echecs = 0; horsLigne = false; afficherSynchro();
+  toast(FILE.length ? '🔄 Envoi de ' + FILE.length + ' saisie' + (FILE.length > 1 ? 's' : '') + (derniereErreur ? ' · dernier échec : ' + derniereErreur : '') : '🔄 Synchronisation…', 5000);
+  if (FILE.length) vider(); else charger();
 }
 function afficherSynchro(){
   const el = document.getElementById('etat-synchro'); if (!el) return;
   const n = FILE.length;
-  if (horsLigne || n) { el.className = 'etat-synchro alerte'; el.textContent = (horsLigne ? 'hors ligne' : 'envoi') + (n ? ' · ' + n + ' en attente' : ''); }
+  if (horsLigne || n) { el.className = 'etat-synchro alerte'; el.textContent = (horsLigne ? (navigator.onLine === false ? 'hors ligne' : 'pas de réponse') : 'envoi') + (n ? ' · ' + n + ' en attente' : '') + (horsLigne ? ' ↻' : ''); }
   else { el.className = 'etat-synchro'; el.textContent = derniereSynchro ? 'synchro ' + hFr(new Date(derniereSynchro)) : ''; }
 }
 window.addEventListener('online', () => { echecs = 0; horsLigne = false; setTimeout(charger, 300); });
@@ -1739,7 +1756,7 @@ function charger(){
   if (envoiEnCours) return;
   if (FILE.length) return vider();
   synchro(true);
-  requete(API + '?action=liste&pin=' + encodeURIComponent(pin()), null, 20000).then(recevoir).catch(echecReseau);
+  requete(API + '?action=liste&pin=' + encodeURIComponent(pin()), null, 30000).then(recevoir).catch(err => { derniereErreur = (err && err.name === 'AbortError') ? 'le serveur n’a pas répondu en 30 s' : (err && err.name === 'SyntaxError') ? 'réponse illisible du serveur (autorisation Google ou déploiement à refaire ?)' : 'réseau indisponible'; echecReseau(); });
 }
 function envoyer(corps){
   if (DEMO) return demo(corps);
